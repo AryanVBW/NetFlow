@@ -209,22 +209,6 @@ class TrafficRepository @Inject constructor(
     private val gson = Gson()
 
     /**
-     * Live traffic flows — streams from the in-memory FlowTracker
-     * via the VPN service. Emits empty list when VPN is off.
-     */
-    fun liveTrafficFlow(): Flow<List<TrafficFlow>> = flow {
-        while (true) {
-            val tracker = NetFlowVpnService.activeFlowTracker
-            if (tracker != null) {
-                emit(tracker.liveFlows.value)
-            } else {
-                emit(emptyList())
-            }
-            delay(1500)
-        }
-    }
-
-    /**
      * Traffic summary: total bytes sent/received today + hourly breakdown.
      */
     fun getTrafficSummary(): Flow<TrafficSummary> = flow {

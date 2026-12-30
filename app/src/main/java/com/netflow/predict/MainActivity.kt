@@ -1,73 +1,68 @@
 package com.netflow.predict
 
-import android.app.AlertDialog
-import android.content.Context
+import android.content.Intent
+import android.net.VpnService
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.navigation.compose.rememberNavController
-import com.netflow.predict.data.model.AppSettings
-import com.netflow.predict.data.repository.SettingsRepository
-import com.netflow.predict.ui.navigation.AppNavigation
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.netflow.predict.data.model.ThemeMode
+import com.netflow.predict.service.NetFlowVpnService
 import com.netflow.predict.ui.theme.NetFlowTheme
 import dagger.hilt.android.AndroidEntryPoint
-import javax.inject.Inject
 
 /**
- * Single-activity entry point.
- *
- * Edge-to-edge display is enabled so that the status bar and
- * navigation bar are drawn over the app's background.
- * The theme mode is collected from DataStore settings and passed
- * to [NetFlowTheme] so that the user's Dark / Light / System
- * preference is respected across the entire app.
+ * PLACEHOLDER entry point used while the engine is developed: two buttons to start/stop the VPN.
+ * Launch with `--ez autostart true` to start monitoring without a tap (once VPN consent exists,
+ * e.g. after `adb shell appops set com.netflow.predict ACTIVATE_VPN allow`).
+ * The UI layer replaces this activity.
  */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
-    @Inject lateinit var settingsRepository: SettingsRepository
+    private val vpnConsent = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (it.resultCode == RESULT_OK) startVpnService()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-
         setContent {
-            val settings by settingsRepository.settings
-                .collectAsState(initial = AppSettings())
-
-            NetFlowTheme(themeMode = settings.themeMode) {
-                val navController = rememberNavController()
-                AppNavigation(navController = navController)
+            NetFlowTheme(themeMode = ThemeMode.DARK) {
+                Surface(Modifier.fillMaxSize()) {
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(32.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text("NetFlow engine harness", style = MaterialTheme.typography.titleLarge)
+                        Button(onClick = ::requestStart) { Text("Start monitoring") }
+                        OutlinedButton(onClick = ::stopVpnService) { Text("Stop monitoring") }
+                    }
+                }
             }
         }
-
-        // Show consent dialog after window is fully attached to avoid crashes
-        window.decorView.post { checkConsent() }
+        if (intent?.getBooleanExtra("autostart", false) == true) requestStart()
     }
 
-    private fun checkConsent() {
-        val prefs = getSharedPreferences("netflow_prefs", Context.MODE_PRIVATE)
-        val hasConsented = prefs.getBoolean("has_consented_v1", false)
+    private fun requestStart() {
+        val consent = VpnService.prepare(this)
+        if (consent == null) startVpnService() else vpnConsent.launch(consent)
+    }
 
-        if (!hasConsented) {
-            AlertDialog.Builder(this)
-                .setTitle("Privacy & Data Usage")
-                .setMessage(
-                    "NetFlow Predict uses a local VPN to monitor your network traffic. " +
-                    "All data is processed locally on your device and is never uploaded to our servers.\n\n" +
-                    "By continuing, you agree to our Privacy Policy and Terms of Service."
-                )
-                .setPositiveButton("I Agree") { _, _ ->
-                    prefs.edit().putBoolean("has_consented_v1", true).apply()
-                }
-                .setNegativeButton("Exit") { _, _ ->
-                    finish()
-                }
-                .setCancelable(false)
-                .show()
-        }
+    private fun startVpnService() {
+        startForegroundService(
+            Intent(this, NetFlowVpnService::class.java).setAction(NetFlowVpnService.ACTION_START)
+        )
+    }
+
+    private fun stopVpnService() {
+        startService(Intent(this, NetFlowVpnService::class.java).setAction(NetFlowVpnService.ACTION_STOP))
     }
 }

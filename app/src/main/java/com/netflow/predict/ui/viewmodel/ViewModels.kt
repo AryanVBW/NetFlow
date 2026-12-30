@@ -1,159 +1,129 @@
 package com.netflow.predict.ui.viewmodel
 
+import android.net.Uri
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
-import com.netflow.predict.data.model.*
-import com.netflow.predict.data.repository.TrafficRepository
-import com.netflow.predict.data.repository.VpnRepository
+import androidx.paging.PagingData
+import com.netflow.predict.ui.state.*
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
-import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+// ═════════════════════════════════════════════════════════════════════════════
+//  ViewModel contract. Public members (state flows + functions) are what screens
+//  use; constructors and internals belong to the data layer.
+//  STUB: replaced by the data-layer implementation with the same public API.
+// ═════════════════════════════════════════════════════════════════════════════
+
 @HiltViewModel
-class HomeViewModel @Inject constructor(
-    private val vpnRepo: VpnRepository,
-    private val trafficRepo: TrafficRepository
-) : ViewModel() {
+class MainViewModel @Inject constructor() : ViewModel() {
+    val state: StateFlow<MainUiState> = MutableStateFlow(MainUiState(ready = true))
 
-    val vpnState: StateFlow<VpnState> = vpnRepo.vpnState
-
-    private val _trafficSummary = MutableStateFlow<TrafficSummary?>(null)
-    val trafficSummary: StateFlow<TrafficSummary?> = _trafficSummary
-
-    private val _prediction = MutableStateFlow<PredictionResult?>(null)
-    val prediction: StateFlow<PredictionResult?> = _prediction
-
-    private val _isLoading = MutableStateFlow(true)
-    val isLoading: StateFlow<Boolean> = _isLoading
-
-    init {
-        viewModelScope.launch {
-            trafficRepo.getTrafficSummary().collect {
-                _trafficSummary.value = it
-                _isLoading.value = false
-            }
-        }
-        viewModelScope.launch {
-            trafficRepo.getPrediction().collect { _prediction.value = it }
-        }
-        // Timeout fallback: if data hasn't loaded after 3s, stop showing loading
-        viewModelScope.launch {
-            delay(3000)
-            _isLoading.value = false
-        }
-    }
-
-    fun startVpn() { vpnRepo.startVpn() }
-    fun stopVpn()  { vpnRepo.stopVpn() }
+    fun completeOnboarding() = Unit
 }
 
 @HiltViewModel
-class LiveTrafficViewModel @Inject constructor(
-    private val trafficRepo: TrafficRepository
-) : ViewModel() {
+class HomeViewModel @Inject constructor() : ViewModel() {
+    val state: StateFlow<HomeUiState> = MutableStateFlow(HomeUiState(loading = false))
 
-    private val _flows       = MutableStateFlow<List<TrafficFlow>>(emptyList())
-    val flows: StateFlow<List<TrafficFlow>> = _flows
+    /** Call only after VpnService.prepare() returned null or the consent activity returned RESULT_OK. */
+    fun startMonitoring() = Unit
 
-    private val _isCapturing = MutableStateFlow(true)
-    val isCapturing: StateFlow<Boolean> = _isCapturing
+    fun stopMonitoring() = Unit
 
-    private val _activeFilter = MutableStateFlow<TrafficFilter>(TrafficFilter.ALL)
-    val activeFilter: StateFlow<TrafficFilter> = _activeFilter
-
-    init { startCapture() }
-
-    private fun startCapture() {
-        viewModelScope.launch {
-            trafficRepo.liveTrafficFlow().collect { newBatch ->
-                if (_isCapturing.value) {
-                    val updated = (newBatch + _flows.value).take(200)
-                    _flows.value = when (_activeFilter.value) {
-                        TrafficFilter.ALL        -> updated
-                        TrafficFilter.APPS       -> updated.filter { it.appPackage != "android" }
-                        TrafficFilter.SYSTEM     -> updated.filter { it.appPackage == "android" }
-                        TrafficFilter.SUSPICIOUS -> updated.filter { it.riskLevel == RiskLevel.HIGH }
-                        TrafficFilter.BLOCKED    -> emptyList() // placeholder
-                    }
-                }
-            }
-        }
-    }
-
-    fun toggleCapture() { _isCapturing.value = !_isCapturing.value }
-    fun setFilter(f: TrafficFilter) { _activeFilter.value = f }
+    /** Re-evaluates visibility issues (e.g. after returning from system settings). */
+    fun refreshVisibility() = Unit
 }
 
-enum class TrafficFilter { ALL, APPS, SYSTEM, SUSPICIOUS, BLOCKED }
-
 @HiltViewModel
-class AppsViewModel @Inject constructor(
-    private val trafficRepo: TrafficRepository
-) : ViewModel() {
+class ActivityViewModel @Inject constructor() : ViewModel() {
+    val state: StateFlow<ActivityUiState> = MutableStateFlow(ActivityUiState())
 
-    private val _apps       = MutableStateFlow<List<AppNetworkInfo>>(emptyList())
-    val apps: StateFlow<List<AppNetworkInfo>> = _apps
+    /** Newest first; honours filter, query and app filter. */
+    val connections: Flow<PagingData<ConnectionItem>> = emptyFlow()
 
-    private val _isLoading  = MutableStateFlow(true)
-    val isLoading: StateFlow<Boolean> = _isLoading
+    /** Newest first; honours query and app filter. */
+    val dnsQueries: Flow<PagingData<DnsItem>> = emptyFlow()
 
-    private val _sortMode   = MutableStateFlow(AppSortMode.MOST_DATA)
-    val sortMode: StateFlow<AppSortMode> = _sortMode
+    fun setFilter(filter: ActivityFilter) = Unit
 
-    private val _searchQuery = MutableStateFlow("")
-    val searchQuery: StateFlow<String> = _searchQuery
+    fun setQuery(query: String) = Unit
 
-    val filteredApps: StateFlow<List<AppNetworkInfo>> = combine(
-        _apps, _searchQuery, _sortMode
-    ) { apps, query, sort ->
-        val filtered = if (query.isBlank()) apps
-                       else apps.filter {
-                           it.appName.contains(query, ignoreCase = true) ||
-                           it.packageName.contains(query, ignoreCase = true)
-                       }
-        when (sort) {
-            AppSortMode.MOST_DATA      -> filtered.sortedByDescending { it.dataSentToday + it.dataReceivedToday }
-            AppSortMode.MOST_REQUESTS  -> filtered.sortedByDescending { it.requestCountToday }
-            AppSortMode.HIGHEST_RISK   -> filtered.sortedBy { it.riskLevel.ordinal }.reversed()
-            AppSortMode.RECENTLY_ACTIVE -> filtered
-        }
-    }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
-
-    init {
-        viewModelScope.launch {
-            trafficRepo.getApps().collect {
-                _apps.value = it
-                _isLoading.value = false
-            }
-        }
-    }
-
-    fun setSearch(q: String) { _searchQuery.value = q }
-    fun setSort(m: AppSortMode) { _sortMode.value = m }
+    /** null clears the app filter. */
+    fun setAppFilter(packageName: String?) = Unit
 }
 
-enum class AppSortMode { MOST_DATA, MOST_REQUESTS, HIGHEST_RISK, RECENTLY_ACTIVE }
+/** Reads [NavArgs.CONNECTION_ID] (Long) from [savedStateHandle]. */
+@HiltViewModel
+class ConnectionDetailViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
+) : ViewModel() {
+    val state: StateFlow<ConnectionDetailUiState> = MutableStateFlow(ConnectionDetailUiState(loading = false, notFound = true))
+
+    fun setDomainBlocked(blocked: Boolean) = Unit
+
+    fun setDomainTrusted(trusted: Boolean) = Unit
+}
 
 @HiltViewModel
-class PredictionsViewModel @Inject constructor(
-    private val trafficRepo: TrafficRepository
+class AppsViewModel @Inject constructor() : ViewModel() {
+    val state: StateFlow<AppsUiState> = MutableStateFlow(AppsUiState(loading = false))
+
+    fun setSort(sort: AppSort) = Unit
+
+    fun setQuery(query: String) = Unit
+
+    fun setShowSystem(show: Boolean) = Unit
+
+    /** 1, 7 or 30. */
+    fun setPeriod(days: Int) = Unit
+}
+
+/** Reads [NavArgs.PACKAGE_NAME] (String) from [savedStateHandle]. */
+@HiltViewModel
+class AppDetailViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
+    val state: StateFlow<AppDetailUiState> = MutableStateFlow(AppDetailUiState(loading = false, notFound = true))
 
-    val prediction: StateFlow<PredictionResult?> =
-        trafficRepo.getPrediction().stateIn(viewModelScope, SharingStarted.Lazily, null)
+    fun updateRules(rules: AppRulesState) = Unit
+}
 
-    val alerts: StateFlow<List<NetworkAlert>> =
-        trafficRepo.getAlerts().stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+@HiltViewModel
+class InsightsViewModel @Inject constructor() : ViewModel() {
+    val state: StateFlow<InsightsUiState> = MutableStateFlow(InsightsUiState(loading = false))
 
-    private val _dismissedIds = MutableStateFlow<Set<String>>(emptySet())
+    fun markRead(alertId: Long) = Unit
 
-    val visibleAlerts: StateFlow<List<NetworkAlert>> = combine(alerts, _dismissedIds) { list, dismissed ->
-        list.filter { it.id !in dismissed }
-    }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+    fun markAllRead() = Unit
 
-    fun dismissAlert(id: String) {
-        _dismissedIds.value = _dismissedIds.value + id
-    }
+    /** Removes the alert from the list. */
+    fun dismiss(alertId: Long) = Unit
+
+    /** Runs the risk analysis now instead of waiting for the periodic job. */
+    fun refreshAnalysis() = Unit
+}
+
+@HiltViewModel
+class SettingsViewModel @Inject constructor() : ViewModel() {
+    val state: StateFlow<SettingsUiState> = MutableStateFlow(SettingsUiState(loading = false))
+
+    val messages: SharedFlow<UiMessage> = MutableSharedFlow()
+
+    fun setTheme(theme: ThemePreference) = Unit
+    fun setNotificationsEnabled(enabled: Boolean) = Unit
+    fun setUploadAlertThresholdMb(mb: Int) = Unit
+    fun setRetentionDays(days: Int) = Unit
+    fun setIpv6Enabled(enabled: Boolean) = Unit
+    fun setBlockQuic(enabled: Boolean) = Unit
+    fun setBlockPrivateDnsProbe(enabled: Boolean) = Unit
+    fun setDnsUpstream(upstream: DnsUpstream) = Unit
+    fun setStartOnBoot(enabled: Boolean) = Unit
+    fun setAppLockEnabled(enabled: Boolean) = Unit
+
+    /** Deletes every log, alert and statistic. Rules and settings are kept. */
+    fun clearAllData() = Unit
+
+    /** Writes connections, DNS queries and alerts to [uri] (from ACTION_CREATE_DOCUMENT). */
+    fun export(uri: Uri, format: ExportFormat) = Unit
 }
