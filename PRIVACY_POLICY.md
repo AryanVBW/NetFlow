@@ -1,52 +1,72 @@
-# Privacy Policy for NetFlow Predict
+# Privacy Policy for NetFlow
 
-**Last Updated: 2026-02-26**
+**Last updated: 2026-12-31**
 
-This Privacy Policy explains how NetFlow Predict ("we," "our," or "the App") collects, uses, and protects your information. NetFlow Predict is designed as a privacy-first network monitoring tool that processes data locally on your device.
+NetFlow ("the App") is a privacy-first network monitor. It analyses your device's traffic on the
+device itself. We (the developer) operate no servers and never receive any of your data.
 
-## 1. Data Collection and Usage
+## 1. How the App works
 
-### 1.1. Local Processing
-NetFlow Predict operates primarily on your device. All network traffic analysis, app identification, and risk assessment are performed locally. We do **not** upload your browsing history, DNS queries, or traffic logs to any cloud server.
+The App uses Android's `VpnService` API to create a **local** VPN interface. Your apps' traffic is
+relayed on the phone to your real Wi-Fi or mobile network; it is never sent to a remote VPN or
+proxy server. The App does **not** decrypt HTTPS or QUIC traffic.
 
-### 1.2. VPN Service Usage
-The App uses the Android `VpnService` API to create a local Virtual Private Network (VPN) interface. This is required to:
-*   Capture network packets for traffic analysis.
-*   Identify which apps are consuming data.
-*   Block connections to known tracking or malicious domains (if enabled).
+## 2. Data stored on your device
 
-**Important:** This local VPN does **not** route your traffic to a remote server. It is a loopback interface used solely for on-device monitoring.
+The App keeps the following in an encrypted database inside its private storage, for the
+retention period you choose (30 days by default):
 
-### 1.3. Information We Collect
-We do not collect personal information (PII) such as your name, email address, or phone number.
+* **Connection log** — which app connected, when and for how long, protocol, destination IP and
+  port, destination domain and server name (from DNS and the unencrypted part of the TLS/QUIC
+  handshake), TLS version, bytes and packets sent and received, whether the screen was on, and
+  the network type.
+* **DNS log** — domain names apps looked up, the record type and the answers.
+* **Unencrypted HTTP requests** — method, host, path, user agent and content type. If such a
+  request contains personal data (for example an email address or a location), only a redacted
+  sample (e.g. `j•••@g•••.com`) is stored so the App can warn you; the full value is never stored.
+* **Alerts, risk scores and hourly statistics** derived from the above.
+* **Names of apps** that used the network (via `QUERY_ALL_PACKAGES`), to label the log.
 
-The App stores the following data **locally on your device** in a secure database:
-*   **App Usage Stats:** Package names, data usage (bytes sent/received), and connection counts.
-*   **Network Logs:** Timestamps, destination IP addresses, domain names (DNS queries), and port numbers.
-*   **Risk Assessments:** Generated risk scores for apps based on their traffic patterns.
+None of this leaves your device. It is excluded from Android cloud backups and device transfers.
 
-### 1.4. Third-Party Services
-The App does not integrate with third-party analytics or advertising SDKs (e.g., Google Analytics, Firebase Crashlytics, AdMob). No user data is shared with third parties for marketing or tracking purposes.
+## 3. Data we never receive
 
-## 2. Permissions
+We never collect, receive, sell or share your traffic, browsing history, DNS queries, IP
+address, location, device identifiers, installed-app list, or any personal information. The App
+contains no analytics, advertising, crash-reporting or other third-party SDKs and makes no
+network requests of its own (it excludes itself from its own VPN).
 
-The App requests the following sensitive permissions:
-*   **VPN Service (`BIND_VPN_SERVICE`):** Essential for capturing and analyzing network traffic.
-*   **Query All Packages (`QUERY_ALL_PACKAGES`):** Required to map network traffic to specific installed applications (displaying app names and icons instead of just UIDs).
-*   **Notifications (`POST_NOTIFICATIONS`):** Used to display the persistent VPN status notification, which is a requirement of the Android system for foreground services.
+## 4. Permissions
 
-## 3. Data Retention
-You have full control over your data.
-*   **Retention Period:** By default, logs are kept for 30 days. You can adjust this period in the App settings.
-*   **Data Deletion:** You can clear all stored data at any time via the "Clear Data" option in Settings. Uninstalling the App will also permanently remove all local data.
+* **VPN service** (`BIND_VPN_SERVICE`) — capture and relay traffic locally (core function).
+* **Query all packages** (`QUERY_ALL_PACKAGES`) — attribute each connection to the app that made it.
+* **Foreground service** (`FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`) — keep monitoring
+  running with a visible notification.
+* **Notifications** (`POST_NOTIFICATIONS`) — the monitoring notification and privacy alerts.
+* **Run at startup** (`RECEIVE_BOOT_COMPLETED`) — optional; resume monitoring after a reboot or
+  update if you enable it.
+* **Biometric** (`USE_BIOMETRIC`) — optional app lock.
+* **Internet / network state** — relay traffic and detect the active network.
 
-## 4. Security
-We implement industry-standard security measures to protect your local data.
-*   The App's database is sandboxed within the application's private storage.
-*   Network traffic is analyzed in memory and discarded (unless logged for statistics), ensuring minimal exposure of sensitive payloads.
+## 5. Security
 
-## 5. Changes to This Policy
-We may update our Privacy Policy from time to time. We will notify you of any changes by posting the new Privacy Policy on this page and updating the "Last Updated" date.
+The log database is encrypted with SQLCipher (AES-256). Its key is generated on the device and
+wrapped by a non-exportable key in the Android Keystore. An optional app lock requires your
+biometric or device credential and blocks screenshots of the App.
 
-## 6. Contact Us
-If you have any questions or suggestions about our Privacy Policy, do not hesitate to contact us at aryanvbw@gmail.com.
+## 6. Your control
+
+You can stop monitoring at any time, change the retention period, export your log to a file you
+choose, and delete all logs in Settings → Data. Uninstalling the App deletes everything.
+
+## 7. Children
+
+The App is not directed at children under 13 and collects no data from anyone.
+
+## 8. Changes
+
+We will update this page and the "Last updated" date when the App's data handling changes.
+
+## 9. Contact
+
+aryanvbw@gmail.com · https://github.com/AryanVBW/NetFlow

@@ -1,37 +1,48 @@
-# NetFlow - Google Play Store Listing Details
+# NetFlow — Google Play store listing
 
-## App Identity
-**App Name:** NetFlow: Secure Local VPN & Traffic Monitor
-**(Alternative Name if too long):** NetFlow: Network Analytics
+## App identity
+**App name:** NetFlow: Privacy Network Monitor
+**Short description (≤ 80 chars):**
+See which apps talk to whom. Spot trackers and data leaks — all on your phone.
 
-**Short Description (80 chars max):**
-See every connection. Predict network risks with a secure, local-only VPN monitor.
+## Long description (≤ 4 000 chars)
+**NetFlow** shows you, in real time, every network connection your apps make — and warns you
+when one of them sends something it shouldn't. Everything happens on your phone: no account, no
+cloud, no data ever leaves your device.
 
-## Long Description (4000 chars max)
-**NetFlow** is your ultimate open-source application for understanding and predicting network traffic risks directly on your device. Designed with complete transparency and an absolute commitment to your privacy, NetFlow reveals exactly what your installed apps are doing behind the scenes.
+### What you can see
+* **Every connection, every app** — including Android system services and Google Play services:
+  the app, the server it contacted, the protocol (TLS 1.3, QUIC/HTTP-3, HTTP, DNS), and how much
+  data went out and came in.
+* **DNS log** — every domain your apps look up, with the answers.
+* **Who is behind each server** — trackers, ad networks, analytics SDKs, AI services, cloud
+  hosts and CDNs are labelled with the company that runs them.
+* **Per-app history** — data sent and received, domains contacted, trackers, and a risk score.
 
-Using a secure, on-device transparent proxy, NetFlow monitors all incoming and outgoing connections in real-time. It analyzes bandwidth usage, uncovers hidden data transfers, and employs intelligent risk prediction to keep you safe—all without ever sending your data to remote servers.
+### What NetFlow warns you about
+* An app **uploading a large amount of data**, especially in the background or to an unknown server
+* Data sent to **AI services** such as ChatGPT, Claude or Gemini APIs
+* **Personal data in unencrypted traffic** — email addresses, phone numbers, locations, device
+  IDs, passwords or tokens (shown redacted)
+* Apps that **bypass your DNS**, use **cleartext HTTP**, or contact **many trackers**
 
-### 🛡️ Core Features
-*   **Live Traffic Monitoring:** Watch your TCP, UDP, and DNS connections in real-time. See live upload and download speeds, active sessions, and detailed payload statistics.
-*   **Per-App Analytics:** Wondering which app is draining your data? NetFlow maps every connection back to the specific application, giving you total visibility into your device's network behavior.
-*   **Predictive Risk Analysis:** NetFlow uses algorithmic scoring to identify potentially dangerous ports, suspicious IP addresses, and unusual behavioral patterns, warning you before risks escalate.
-*   **Ad & Tracker Blocking (Optional):** Define custom rules or use pre-configured lists to block known domains associated with ads, tracking, and malware directly at the network level.
-*   **Dark Mode & Theming:** A beautiful, responsive interface built with Material Design 3, including full Light/Dark mode support.
+### Take control
+Block an app, block a domain, block trackers for one app, or cut an app off while the screen is
+off.
 
-### 🔒 Absolute Privacy Guarantee
-NetFlow was built on the principle that your data belongs to you. 
-*   **Zero Remote Proxying:** The app utilizes the Android `VpnService` exclusively as a *local loopback* to capture and analyze packets directly on your phone. Your traffic is never routed to external VPN servers.
-*   **Zero Data Logging:** We do not collect, store, or transmit your IP address, browsing history, or personal information. 
-*   **100% Open Source:** Don't just take our word for it—verify our claims. Our entire codebase is publicly available for auditing.
+### Private by design
+* Local VPN only — your traffic goes straight to your own network, never through our servers
+  (we have none).
+* The log is stored **encrypted** (SQLCipher, key protected by the Android Keystore), excluded
+  from backups, and deleted automatically after the period you choose.
+* NetFlow cannot read the contents of encrypted (HTTPS) traffic and does not try to.
+* Optional app lock with fingerprint, face or device PIN.
+* No ads, no analytics, no third-party SDKs. Open source:
+  https://github.com/AryanVBW/NetFlow
 
-### 📋 Important Permissions & Policy Transparency
-To function as a network monitor, NetFlow strictly requires the following:
-*   **VPN Service:** NetFlow establishes a local VPN tunnel (`VpnService`) strictly to intercept and analyze network packets locally for the purpose of traffic monitoring and risk prediction.
-*   **Query All Packages:** We require the `QUERY_ALL_PACKAGES` permission solely to match the intercepted network traffic to the specific apps installed on your device, allowing you to see which app is making which connection.
+### Permissions
+* **VPN service** — to see and relay your traffic locally.
+* **Query all packages** — to show which app made each connection.
+* **Notifications** — monitoring status and privacy alerts.
 
-### 🤝 Connect With Us
-*   **Source Code & Auditing:** [https://github.com/AryanVBW/NetFlow](https://github.com/AryanVBW/NetFlow)
-*   **Support & Feedback:** aryanvbw@gmail.com
-
-Take control of your device's network today. Download NetFlow and see what you've been missing.
+Support: aryanvbw@gmail.com

@@ -585,7 +585,7 @@
                 Privacy First
             </div>
             <h1>Privacy Policy</h1>
-            <p class="effective-date">Effective Date: March 1, 2026</p>
+            <p class="effective-date">Effective Date: December 31, 2026</p>
             <p class="contact-line">Questions? Contact us at <a href="mailto:aryanvbw@gmail.com">aryanvbw@gmail.com</a>
             </p>
         </div>
@@ -599,10 +599,11 @@
                 </svg>
                 The Short Version
             </div>
-            <p>NetFlow is an <strong>open-source, local-only</strong> Android application. We <strong>do not collect,
-                    store, or transmit</strong> your personal data, network traffic, browsing history, or any personally
-                identifiable information. <strong>All processing happens exclusively on your device.</strong> We have no
-                backend servers. We cannot see your data because we never receive it.</p>
+            <p>NetFlow is an <strong>open-source, local-only</strong> Android application. We <strong>never receive</strong>
+                your personal data, network traffic, browsing history, or any personally identifiable information.
+                <strong>All processing happens exclusively on your device</strong>, and the traffic log NetFlow keeps
+                for you is stored in an <strong>encrypted database on your phone</strong>. We have no backend servers.
+                We cannot see your data because we never receive it.</p>
         </div>
 
         <!-- 1. Overview -->
@@ -618,9 +619,10 @@
 
         <!-- 2. Data We Do NOT Collect -->
         <div class="section">
-            <h2>2. Data We Do Not Collect</h2>
+            <h2>2. Data We Never Receive</h2>
             <p>NetFlow operates entirely on your local device. We do not operate any backend infrastructure for data
-                collection. We <strong>never collect, track, process externally, or share</strong>:</p>
+                collection. Nothing below ever leaves your device or reaches us; we <strong>never collect, track,
+                process externally, or share</strong>:</p>
             <div class="not-collected-list">
                 <div class="nc-row"><span class="nc-badge">NOT COLLECTED</span><span class="nc-text">Your IP address or
                         network identity</span></div>
@@ -646,9 +648,25 @@
         <!-- 3. Data Processed Locally -->
         <div class="section">
             <h2>3. Data Processed Locally On-Device</h2>
-            <p>To deliver its core features, NetFlow processes certain data <strong>strictly on your device, in memory
-                    only</strong>. This data is never written to persistent external storage and never transmitted off
-                your device.</p>
+            <p>To deliver its core features, NetFlow processes and stores the following data <strong>strictly on your
+                    device</strong>, in an encrypted database inside the app's private storage. It is never transmitted
+                off your device, never included in cloud backups, and is kept only for the retention period you choose
+                (30 days by default). You can delete it at any time in Settings → Data.</p>
+            <ul>
+                <li><strong>Connection log:</strong> which app connected, when, for how long, protocol, destination IP
+                    address and port, destination domain and server name (from DNS and the unencrypted part of the
+                    TLS/QUIC handshake), TLS version, bytes and packets sent and received, whether the screen was on,
+                    and whether Wi-Fi or mobile data was used.</li>
+                <li><strong>DNS log:</strong> the domain names apps looked up, the record type, and the answers.</li>
+                <li><strong>Unencrypted web requests:</strong> for plain HTTP requests only, the method, host, path,
+                    user agent and content type. If such a request contains personal data (for example an email
+                    address or location), NetFlow stores only a redacted sample (such as <code>j•••@g•••.com</code>)
+                    so it can warn you — never the full value.</li>
+                <li><strong>Alerts and statistics:</strong> privacy alerts, per-app risk scores, and hourly traffic
+                    totals.</li>
+            </ul>
+            <p>NetFlow does <strong>not</strong> decrypt HTTPS or QUIC traffic, so the contents of encrypted
+                communication (web pages, messages, passwords, cookies) are never visible to it.</p>
 
             <div class="permission-cards">
                 <div class="permission-card">
@@ -657,10 +675,10 @@
                         <h3>Local Network Traffic Interception</h3>
                     </div>
                     <p>NetFlow uses the Android <code>VpnService</code> API to establish a local loopback VPN tunnel.
-                        This intercepts TCP and UDP connection metadata (destination IP, port, protocol, and byte
-                        counts) to provide per-app traffic statistics and risk scoring. <strong>We do not forward your
-                            traffic to any remote proxy server. We do not decrypt TLS/SSL-encrypted payloads.</strong>
-                        All data is processed in-memory in real time and discarded immediately after display.</p>
+                        Your traffic is relayed on the device itself, which lets NetFlow record the connection metadata
+                        described above, provide per-app statistics, flag privacy risks, and apply the block rules you
+                        set. <strong>We do not forward your traffic to any remote proxy or VPN server. We do not
+                            decrypt TLS/SSL-encrypted payloads.</strong></p>
                 </div>
 
                 <div class="permission-card">
@@ -671,8 +689,8 @@
                     <p>NetFlow requires the <code>QUERY_ALL_PACKAGES</code> permission to attribute each network
                         connection to the specific application that initiated it (by mapping the UID of the connection
                         to a package name). This is essential to the core functionality of showing per-app network
-                        activity. <strong>This list of applications is used exclusively for on-screen display and is
-                            never transmitted off your device, stored to disk, or shared with third parties.</strong>
+                        activity. <strong>App names are stored only alongside your encrypted traffic log and are never
+                            transmitted off your device or shared with third parties.</strong>
                     </p>
                 </div>
 
@@ -681,9 +699,8 @@
                         <span class="permission-tag">INTERNET</span>
                         <h3>Network Access</h3>
                     </div>
-                    <p>The standard Internet permission is required by the VpnService infrastructure and for checking
-                        update availability from the public GitHub Releases page. No personal data is attached to any
-                        such requests.</p>
+                    <p>The Internet permission is required to relay your apps' traffic to the real network. NetFlow
+                        itself makes no network requests of its own and excludes itself from its own VPN.</p>
                 </div>
 
                 <div class="permission-card">
@@ -714,9 +731,7 @@
             <p>NetFlow does <strong>not</strong> integrate any third-party analytics SDKs (e.g., Firebase Analytics,
                 Crashlytics, Mixpanel), advertising SDKs, or social login providers. The App has no embedded third-party
                 trackers.</p>
-            <p>The App may connect to the public GitHub API (<a href="https://api.github.com" target="_blank"
-                    rel="noopener">api.github.com</a>) solely to check for new release versions. This request does not
-                include any personal or device data beyond a standard HTTP request.</p>
+            <p>The App does not contact any server of its own, including for update checks.</p>
         </div>
 
         <!-- 5. Open Source Transparency -->
@@ -734,8 +749,10 @@
         <div class="section">
             <h2>6. Data Security</h2>
             <p>Because no personal data is transmitted to or stored by us, the risk of a server-side data breach
-                affecting your information is zero. All data processed by NetFlow remains exclusively within the Android
-                OS security sandbox on your device, subject to Android's standard application isolation model.</p>
+                affecting your information is zero. On your device, the traffic log is encrypted with SQLCipher
+                (AES-256); the database key is protected by a non-exportable key in the Android Keystore. The log is
+                excluded from Android backups, and you can enable an app lock (biometric or device credential) that
+                also hides the app's screens from screenshots and the recent-apps view.</p>
         </div>
 
         <!-- 7. Children's Privacy -->
@@ -754,6 +771,7 @@
                 data held by us that could be subject to a deletion or access request. All data the App uses is
                 processed exclusively on your device and can be cleared at any time by:</p>
             <ul>
+                <li>Using Settings → Data → Clear all data inside the App</li>
                 <li>Clearing the App's data via Android Settings → Apps → NetFlow → Clear Data</li>
                 <li>Uninstalling the application</li>
             </ul>
