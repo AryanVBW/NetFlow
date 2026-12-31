@@ -55,3 +55,6 @@ keystore.properties
 # OS files
 .DS_Store
 Thumbs.db
+
+# Kotlin compiler session data
+.kotlin/
