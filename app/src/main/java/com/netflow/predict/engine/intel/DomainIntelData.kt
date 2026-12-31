@@ -283,6 +283,7 @@ internal object DomainIntelData {
         org("Google") {
             service("Gemini", "gemini.google.com", "bard.google.com")
             service("Gemini API", "generativelanguage.googleapis.com")
+            service("Firebase AI Logic (Gemini)", "firebasevertexai.googleapis.com")
             service("Google AI Studio", "aistudio.google.com")
             service("NotebookLM", "notebooklm.google.com")
             service("Google Labs", "labs.google")

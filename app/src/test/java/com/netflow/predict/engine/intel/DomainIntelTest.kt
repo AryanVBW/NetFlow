@@ -64,6 +64,7 @@ class DomainIntelTest {
         assertEquals("ChatGPT", DomainIntel.classify("chatgpt.com").service)
         assertEquals("Claude", DomainIntel.classify("claude.ai").service)
         assertEquals("Gemini API", DomainIntel.classify("generativelanguage.googleapis.com").service)
+        assertEquals(DomainCategory.AI, DomainIntel.classify("firebasevertexai.googleapis.com").category)
         assertEquals("Vertex AI", DomainIntel.classify("europe-west4-aiplatform.googleapis.com").service)
         assertEquals("Vertex AI", DomainIntel.classify("us-central1-aiplatform.googleapis.com").service)
         assertEquals(DomainIntelInfo.UNKNOWN, DomainIntel.classify("maps.googleapis.com"))

@@ -136,7 +136,7 @@
 
     <!-- ── Onboarding ─────────────────────────────────────────────────────── -->
     <string name="onboarding_headline">See what your apps send, and where it goes.</string>
-    <string name="onboarding_body">NetFlow watches every connection on this phone and points out trackers, AI services, unusual uploads and personal data sent without encryption.</string>
+    <string name="onboarding_body">NetFlow watches the connections your apps and Android’s own services make, and points out trackers, AI services, unusual uploads and personal data sent without encryption.</string>
     <string name="onboarding_disclosure_title">Before you start</string>
     <string name="onboarding_disclosure_vpn_title">Uses a local VPN</string>
     <string name="onboarding_disclosure_vpn_body">Android will ask you to allow a VPN connection. It runs on this phone only: your traffic is not sent to any VPN server.</string>
@@ -547,7 +547,7 @@
     <string name="explainer_cannot_title">What NetFlow can’t see</string>
     <string name="explainer_cannot_https">The content of HTTPS and QUIC traffic: page addresses, message bodies and cookies are end-to-end encrypted, and many apps pin their certificates. NetFlow doesn’t try to break this encryption.</string>
     <string name="explainer_cannot_cellular">Phone calls and SMS, which use the mobile network directly rather than the internet.</string>
-    <string name="explainer_cannot_bypass">The few system components that Android lets bypass VPNs.</string>
+    <string name="explainer_cannot_bypass">The few system components that Android lets bypass VPNs, hotspot clients, ping (ICMP), and apps in a work profile or Private Space, which use their own VPN settings.</string>
     <string name="explainer_private_dns_title">Private DNS</string>
     <string name="explainer_private_dns_body">When Private DNS is set to a specific provider in Android’s network settings, DNS lookups are encrypted and NetFlow can’t read them. The server name in each TLS or QUIC handshake still names most destinations, so the activity log stays useful. When Private DNS is automatic, NetFlow can keep lookups readable (Settings → Keep DNS readable).</string>
     <string name="explainer_storage_title">Your data stays here</string>
