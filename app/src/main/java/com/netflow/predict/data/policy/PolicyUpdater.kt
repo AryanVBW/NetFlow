@@ -27,9 +27,11 @@ class PolicyUpdater @Inject constructor(
     private val catalog: AppCatalog,
     private val policy: RulesTrafficPolicy,
 ) {
+    // Room re-runs these queries on every write to apps / domains (the recorder touches lastSeen
+    // every batch); distinctUntilChanged keeps the rebuild, and its PackageManager calls, to real changes.
     private val snapshots: Flow<PolicySnapshot> = combine(
-        appDao.observeRules(),
-        domainDao.observeDecisions(),
+        appDao.observeRules().distinctUntilChanged(),
+        domainDao.observeDecisions().distinctUntilChanged(),
         settings.capture,
         device.network.map { it.privateDns }.distinctUntilChanged(),
         catalog.version,

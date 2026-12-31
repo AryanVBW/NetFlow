@@ -149,7 +149,10 @@ class TrafficRecorder @Inject constructor(
     /** Begins recording for a new engine instance and returns the sink to hand to it. */
     fun startSession(config: EngineConfig): Session {
         ensureWriter()
-        return Session(sessionIds.incrementAndGet(), config).also(sessions::add)
+        return Session(sessionIds.incrementAndGet(), config).also {
+            sessions.add(it)
+            kick.trySend(Unit)
+        }
     }
 
     /**
@@ -206,7 +209,9 @@ class TrafficRecorder @Inject constructor(
         scope.launch(Dispatchers.IO) {
             var danglingClosed = false
             while (isActive) {
-                withTimeoutOrNull(BATCH_INTERVAL_MS) { kick.receive() }
+                // Without a session nothing arrives: sleep until the next one starts instead of polling.
+                if (sessions.isEmpty() && queue.isEmpty()) kick.receive()
+                else withTimeoutOrNull(BATCH_INTERVAL_MS) { kick.receive() }
                 try {
                     if (!danglingClosed) {
                         db.connectionDao().closeDangling(CLOSE_REASON_STOPPED)
