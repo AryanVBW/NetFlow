@@ -11,10 +11,9 @@ import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 
 /**
- * Application class — sets up Hilt DI and initializes WorkManager
- * with the Hilt worker factory for injected workers.
- *
- * Declared in AndroidManifest.xml via android:name=".NetFlowApp"
+ * Application: Hilt entry point and on-demand WorkManager initialisation with the Hilt worker
+ * factory (the default initializer is removed in the manifest). Schedules the periodic risk
+ * analysis and the daily retention cleanup.
  */
 @HiltAndroidApp
 class NetFlowApp : Application(), Configuration.Provider {
@@ -29,23 +28,16 @@ class NetFlowApp : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
-        schedulePredictionWork()
-        scheduleRetentionWork()
-    }
-
-    private fun schedulePredictionWork() {
-        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+        val workManager = WorkManager.getInstance(this)
+        workManager.enqueueUniquePeriodicWork(
             PredictionWorker.WORK_NAME,
-            ExistingPeriodicWorkPolicy.KEEP,
-            PredictionWorker.buildWorkRequest()
+            ExistingPeriodicWorkPolicy.UPDATE,
+            PredictionWorker.buildWorkRequest(),
         )
-    }
-
-    private fun scheduleRetentionWork() {
-        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+        workManager.enqueueUniquePeriodicWork(
             DataRetentionWorker.WORK_NAME,
-            ExistingPeriodicWorkPolicy.KEEP,
-            DataRetentionWorker.buildWorkRequest()
+            ExistingPeriodicWorkPolicy.UPDATE,
+            DataRetentionWorker.buildWorkRequest(),
         )
     }
 }

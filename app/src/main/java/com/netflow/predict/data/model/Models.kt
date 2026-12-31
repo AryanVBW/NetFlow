@@ -1,155 +1,58 @@
 package com.netflow.predict.data.model
 
-import androidx.compose.ui.graphics.Color
+import com.netflow.predict.ui.state.DnsUpstream
+import com.netflow.predict.ui.state.ThemePreference
 
-// ── VPN ───────────────────────────────────────────────────────────────────────
+// ═════════════════════════════════════════════════════════════════════════════
+//  Data-layer models shared by repositories, the VPN service and workers.
+// ═════════════════════════════════════════════════════════════════════════════
 
-enum class VpnStatus { CONNECTED, RECONNECTING, DISCONNECTED }
+// ── Legacy enums (still referenced by pre-v2 UI components) ─────────────────
 
-data class VpnState(
-    val status: VpnStatus = VpnStatus.DISCONNECTED,
-    val uptimeSeconds: Long = 0L
-)
+/** Theme choice used by the legacy theme entry point. Prefer [ThemePreference] in new code. */
+enum class ThemeMode { SYSTEM, DARK, LIGHT }
 
-// ── Traffic ───────────────────────────────────────────────────────────────────
-
-enum class Protocol { TCP, UDP, DNS, UNKNOWN }
-enum class Direction { INBOUND, OUTBOUND, BIDIRECTIONAL }
-
-data class TrafficFlow(
-    val id: String,
-    val appPackage: String,
-    val appName: String,
-    val domain: String,
-    val ipAddress: String,
-    val port: Int,
-    val protocol: Protocol,
-    val direction: Direction,
-    val bytesSent: Long,
-    val bytesReceived: Long,
-    val bytesPerSecond: Long,
-    val firstSeen: Long,   // epoch ms
-    val lastSeen: Long,    // epoch ms
-    val riskLevel: RiskLevel,
-    val category: DomainCategory,
-    val sparklineData: List<Long> = emptyList() // last 5 samples bytes/s
-)
-
-// ── Risk ──────────────────────────────────────────────────────────────────────
-
+/** Risk level used by legacy UI components. Prefer `ui.state.RiskLevel` in new code. */
 enum class RiskLevel { LOW, MEDIUM, HIGH, UNKNOWN }
 
-// ── Domain ────────────────────────────────────────────────────────────────────
+// ── Settings ─────────────────────────────────────────────────────────────────
 
-enum class DomainCategory { CDN, ADS, TRACKING, UNKNOWN, SUSPICIOUS, TRUSTED }
-
-data class DomainInfo(
-    val domain: String,
-    val ipAddress: String,
-    val port: Int,
-    val category: DomainCategory,
-    val riskLevel: RiskLevel,
-    val requestCount: Int,
-    val totalBytesSent: Long,
-    val totalBytesReceived: Long,
-    val firstSeen: Long,
-    val lastSeen: Long,
-    val geoCountry: String? = null,
-    val geoRegion: String? = null,
-    val asn: String? = null,
-    val asnOrg: String? = null,
-    val securityAssessment: String = "",
-    val isTrusted: Boolean = false,
-    val isBlocked: Boolean = false
-)
-
-// ── App ───────────────────────────────────────────────────────────────────────
-
-enum class AppMonitorStatus { MONITORED, IGNORED, BLOCKED }
-
-data class AppNetworkInfo(
-    val packageName: String,
-    val appName: String,
-    val dataSentToday: Long,      // bytes
-    val dataReceivedToday: Long,  // bytes
-    val requestCountToday: Int,
-    val riskLevel: RiskLevel,
-    val monitorStatus: AppMonitorStatus,
-    val domainCount: Int,
-    val weeklyDataBytes: List<Long> = List(7) { 0L }, // Mon..Sun
-    val predictionText: String = "",
-    val rules: AppRules = AppRules()
-)
-
-data class AppRules(
-    val blockBackground: Boolean = false,
-    val blockTrackers: Boolean = false,
-    val alwaysAllowOnWifi: Boolean = true
-)
-
-// ── Predictions ───────────────────────────────────────────────────────────────
-
-data class PredictionResult(
-    val deviceRiskLevel: RiskLevel,
-    val summary: String,
-    val appsToWatch: List<AppRiskEntry>,
-    val domainsToWatch: List<DomainRiskEntry>,
-    val weeklyRisk: List<RiskLevel> = List(7) { RiskLevel.UNKNOWN }, // Mon..Sun
-    val lastUpdated: Long = 0L
-)
-
-data class AppRiskEntry(
-    val packageName: String,
-    val appName: String,
-    val riskLevel: RiskLevel,
-    val reason: String
-)
-
-data class DomainRiskEntry(
-    val domain: String,
-    val riskLevel: RiskLevel,
-    val reason: String,
-    val appCount: Int
-)
-
-// ── Alerts ────────────────────────────────────────────────────────────────────
-
-enum class AlertType {
-    SUSPICIOUS_DOMAIN, DATA_SPIKE, NEW_APP, BLOCK_RULE_TRIGGERED, RISK_LEVEL_CHANGED
+/** Every persisted user preference. Stored in DataStore; contains no personal data. */
+data class UserSettings(
+    val theme: ThemePreference = ThemePreference.DARK,
+    val onboardingComplete: Boolean = false,
+    val appLockEnabled: Boolean = false,
+    val notificationsEnabled: Boolean = true,
+    val uploadAlertThresholdMb: Int = DEFAULT_UPLOAD_THRESHOLD_MB,
+    val retentionDays: Int = DEFAULT_RETENTION_DAYS,
+    val capture: CaptureSettings = CaptureSettings(),
+    val startOnBoot: Boolean = false,
+) {
+    companion object {
+        const val DEFAULT_UPLOAD_THRESHOLD_MB = 5
+        const val DEFAULT_RETENTION_DAYS = 30
+        const val MIN_RETENTION_DAYS = 1
+        const val MAX_RETENTION_DAYS = 365
+        const val MIN_UPLOAD_THRESHOLD_MB = 1
+        const val MAX_UPLOAD_THRESHOLD_MB = 1_024
+    }
 }
 
-data class NetworkAlert(
-    val id: String,
-    val type: AlertType,
-    val title: String,
-    val description: String,
-    val timestamp: Long,
-    val packageName: String? = null,
-    val domain: String? = null,
-    val isRead: Boolean = false,
-    val isMuted: Boolean = false
+/** Options that change how the capture engine runs. Changing them restarts a running engine. */
+data class CaptureSettings(
+    val ipv6Enabled: Boolean = true,
+    val blockQuic: Boolean = false,
+    val blockPrivateDnsProbe: Boolean = true,
+    val dnsUpstream: DnsUpstream = DnsUpstream.NETWORK,
 )
 
-// ── Traffic summary ───────────────────────────────────────────────────────────
+// ── Device / network state ───────────────────────────────────────────────────
 
-data class TrafficSummary(
-    val totalSentBytes: Long,
-    val totalReceivedBytes: Long,
-    val hourlyDataPoints: List<Long> = List(24) { 0L } // bytes per hour for last 24h
-)
-
-// ── Settings ──────────────────────────────────────────────────────────────────
-
-enum class ThemeMode { SYSTEM, DARK, LIGHT }
-enum class LogRetentionDays(val days: Int) { SEVEN(7), THIRTY(30), NINETY(90) }
-enum class ExportFormat { CSV, PCAP }
-
-data class AppSettings(
-    val themeMode: ThemeMode = ThemeMode.DARK,
-    val language: String = "system",
-    val retentionDays: Int = 30,
-    val dnsOnlyMode: Boolean = false,
-    val aiEnabled: Boolean = true,
-    val developerMode: Boolean = false,
-    val notificationsEnabled: Boolean = true
-)
+/** Android "Private DNS" mode of the current default network. */
+enum class PrivateDnsMode {
+    OFF,
+    /** "Automatic": DNS-over-TLS when the network's resolver supports it, plain DNS otherwise. */
+    OPPORTUNISTIC,
+    /** A fixed DNS-over-TLS hostname: queries are always encrypted and never fall back. */
+    STRICT,
+}
