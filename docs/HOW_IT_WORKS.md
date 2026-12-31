@@ -34,6 +34,9 @@ network stack on the phone:
 * **DNS**: the VPN announces a virtual resolver (`10.215.173.2`). Queries sent there are logged,
   checked against block rules, and forwarded to the real network's resolvers (or Cloudflare,
   Google or Quad9 if the user chooses).
+* **IPv6**: IPv6 is always routed into the tunnel so it never bypasses monitoring. When the real
+  network has no IPv6, the virtual resolver answers AAAA lookups with no addresses so apps use
+  IPv4 straight away instead of first trying IPv6 and failing.
 * **App attribution**: on Android 10+ `ConnectivityManager.getConnectionOwnerUid()` returns the
   UID that owns each connection (only the active VPN app may call it); on Android 8–9 the owner
   is read from `/proc/net`. The UID is mapped to an app with `PackageManager`, and system UIDs
