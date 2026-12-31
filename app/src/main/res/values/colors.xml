@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Window background before the first Compose frame; matches the dark theme background. -->
+    <color name="window_background">#FF0B0D12</color>
+    <!-- Launcher icon -->
+    <color name="ic_launcher_mark">#FF8F98FF</color>
+    <color name="ic_launcher_pulse">#FF10132B</color>
+</resources>

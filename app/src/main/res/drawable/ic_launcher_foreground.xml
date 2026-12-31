@@ -1,12 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NetFlow mark: a shield carrying a pulse line. Same geometry as ui/components/BrandMark.kt. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#6C63FF"
-        android:pathData="M54,30 L54,30 C67.25,30 78,40.75 78,54 C78,67.25 67.25,78 54,78 C40.75,78 30,67.25 30,54 C30,40.75 40.75,30 54,30 Z"/>
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M54,40 L54,40 L60,50 L54,46 L48,50 Z M54,52 L60,62 L54,58 L48,62 Z"/>
+    <group
+        android:scaleX="2.4"
+        android:scaleY="2.4"
+        android:translateX="25.2"
+        android:translateY="25.1">
+        <path
+            android:fillColor="@color/ic_launcher_mark"
+            android:pathData="M12,2.2 L19.6,5.1 C19.9,5.2 20,5.5 20,5.8 L20,11 C20,16.2 16.7,20.4 12.3,21.8 C12.1,21.9 11.9,21.9 11.7,21.8 C7.3,20.4 4,16.2 4,11 L4,5.8 C4,5.5 4.1,5.2 4.4,5.1 Z" />
+        <path
+            android:pathData="M7.2,12.6 L9.4,12.6 L10.9,9.2 L13.1,15.4 L14.6,12.6 L16.8,12.6"
+            android:strokeWidth="1.7"
+            android:strokeColor="@color/ic_launcher_pulse"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
 </vector>
