@@ -158,7 +158,7 @@ internal fun TrafficTotalsRow.toDailyTotals(domains: Int) = DailyTotals(
 internal fun hourlyBuckets(rows: List<HourlyBytesRow>, nowMs: Long, zone: ZoneId, count: Int = 24): List<UsageBucket> {
     val byHour = rows.associateBy { it.hourStart }
     return (count - 1 downTo 0).map { hoursAgo ->
-        val start = TimeBuckets.hourStart(nowMs, zone, hoursAgo)
+        val start = TimeBuckets.hourStart(nowMs = nowMs, zone = zone, hoursAgo = hoursAgo)
         val row = byHour[start]
         UsageBucket(start = start, bytesSent = row?.bytesOut ?: 0, bytesReceived = row?.bytesIn ?: 0)
     }
@@ -169,7 +169,7 @@ internal fun dailyBuckets(rows: List<HourlyBytesRow>, nowMs: Long, zone: ZoneId,
     val buckets = TimeBuckets(zone)
     val byDay = rows.groupBy { buckets.dayStart(it.hourStart) }
     return (count - 1 downTo 0).map { daysAgo ->
-        val start = TimeBuckets.dayStart(nowMs, zone, daysAgo)
+        val start = TimeBuckets.dayStart(nowMs = nowMs, zone = zone, daysAgo = daysAgo)
         val dayRows = byDay[start].orEmpty()
         UsageBucket(start = start, bytesSent = dayRows.sumOf { it.bytesOut }, bytesReceived = dayRows.sumOf { it.bytesIn })
     }
@@ -186,7 +186,7 @@ internal fun localDayStarts(
     while (true) {
         val nowMs = now()
         val z = zone()
-        emit(TimeBuckets.dayStart(nowMs, z, daysBack))
+        emit(TimeBuckets.dayStart(nowMs = nowMs, zone = z, daysAgo = daysBack))
         delay((TimeBuckets.nextDayStart(nowMs, z) - nowMs).coerceAtLeast(1_000L))
     }
 }.distinctUntilChanged()
@@ -199,7 +199,7 @@ internal fun localHourTicks(
     while (true) {
         val nowMs = now()
         emit(nowMs)
-        val nextHour = TimeBuckets.hourStart(nowMs, zone(), hoursAgo = -1)
+        val nextHour = TimeBuckets.hourStart(nowMs = nowMs, zone = zone(), hoursAgo = -1)
         delay((nextHour - nowMs).coerceAtLeast(1_000L))
     }
 }

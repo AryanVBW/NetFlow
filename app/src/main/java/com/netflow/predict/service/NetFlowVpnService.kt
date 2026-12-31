@@ -332,8 +332,8 @@ class NetFlowVpnService : VpnService() {
         while (true) {
             val now = System.currentTimeMillis()
             val zone = ZoneId.systemDefault()
-            emit(TimeBuckets.dayStart(now, zone))
-            delay((TimeBuckets.nextDayStart(now, zone) - now).coerceAtLeast(1_000L))
+            emit(TimeBuckets.dayStart(nowMs = now, zone = zone))
+            delay((TimeBuckets.nextDayStart(nowMs = now, zone = zone) - now).coerceAtLeast(1_000L))
         }
     }
 

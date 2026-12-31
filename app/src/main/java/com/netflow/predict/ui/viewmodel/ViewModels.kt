@@ -142,8 +142,8 @@ class HomeViewModel @Inject constructor(
         }
         val hourly = localHourTicks().flatMapLatest { now ->
             val zone = ZoneId.systemDefault()
-            traffic.hourly(TimeBuckets.hourStart(now, zone, hoursAgo = 23))
-                .map { rows -> hourlyBuckets(rows, System.currentTimeMillis(), zone) }
+            traffic.hourly(TimeBuckets.hourStart(nowMs = now, zone = zone, hoursAgo = 23))
+                .map { rows -> hourlyBuckets(rows = rows, nowMs = System.currentTimeMillis(), zone = zone) }
         }
         val uploaders = traffic.appTraffic(today).map { rows ->
             rows.filter { it.bytesOut > 0 }.sortedByDescending { it.bytesOut }.take(HOME_TOP_COUNT).map { it.toUsage() }
@@ -340,7 +340,15 @@ class ConnectionDetailViewModel @Inject constructor(
                     serviceDescription = Labels.serviceDescription(row.service, row.organization),
                     httpRequests = requests.map { it.toItem() },
                     explanations = item.flags
-                        .map { Labels.explain(it, c.host ?: c.dstIp, c.category, row.service, row.organization) }
+                        .map { flag ->
+                            Labels.explain(
+                                flag = flag,
+                                host = c.host ?: c.dstIp,
+                                category = c.category,
+                                service = row.service,
+                                organization = row.organization,
+                            )
+                        }
                         .sortedByDescending { it.severity },
                     domainBlocked = row.domainBlocked ?: false,
                     domainTrusted = row.domainTrusted ?: false,
@@ -493,7 +501,12 @@ class AppDetailViewModel @Inject constructor(
                         Stats(
                             traffic = row,
                             counts = counts,
-                            daily = dailyBuckets(hourly, System.currentTimeMillis(), ZoneId.systemDefault(), DETAIL_DAYS),
+                            daily = dailyBuckets(
+                                rows = hourly,
+                                nowMs = System.currentTimeMillis(),
+                                zone = ZoneId.systemDefault(),
+                                count = DETAIL_DAYS,
+                            ),
                             domains = domains.map { it.toUsage() },
                         )
                     }

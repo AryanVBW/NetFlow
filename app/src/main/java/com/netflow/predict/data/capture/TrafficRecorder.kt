@@ -554,6 +554,7 @@ class TrafficRecorder @Inject constructor(
                 connections++
                 if (ConnectionFlags.has(flags, ConnectionFlag.CLEARTEXT)) cleartext++
                 if (ConnectionFlags.has(flags, ConnectionFlag.BLOCKED)) blocked++
+                lastSeen = maxOf(lastSeen, entity.lastActivity)
             }
             observeSettled(tracked, batch)
         }
@@ -815,7 +816,12 @@ class TrafficRecorder @Inject constructor(
             if (existing.category != info.category || existing.organization != info.organization ||
                 existing.service != info.service
             ) {
-                dao.updateClassification(existing.id, info.category, info.organization, info.service)
+                dao.updateClassification(
+                    id = existing.id,
+                    category = info.category,
+                    organization = info.organization,
+                    service = info.service,
+                )
             }
             DomainRow(id = existing.id, name = name, category = info.category, organization = info.organization, service = info.service)
         }

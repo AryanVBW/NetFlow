@@ -60,7 +60,9 @@ class PolicySnapshot(
         val uid = request.uid
         if (uid in blockedUids) return BlockRule.APP_BLOCKED
         val host = request.hostname?.let(::normalizeHost)
-        if (matchesDomain(blockedDomains, host) || request.dstIp in blockedDomains) return BlockRule.DOMAIN_BLOCKED
+        if (matchesDomain(blockedDomains, host) || normalizeHost(request.dstIp) in blockedDomains) {
+            return BlockRule.DOMAIN_BLOCKED
+        }
         if (uid in wifiExemptUids && networkType == NetworkType.WIFI) return null
         if (uid in trackerBlockUids && host != null && !matchesDomain(trustedDomains, host) &&
             classify(host).category.isTracker

@@ -50,7 +50,7 @@ class RiskAnalyzer @Inject constructor(
 
     private suspend fun runAnalysis(now: Long): DeviceRisk {
         val zone = ZoneId.systemDefault()
-        val weekStart = TimeBuckets.dayStart(now, zone, daysAgo = WINDOW_DAYS - 1)
+        val weekStart = TimeBuckets.dayStart(nowMs = now, zone = zone, daysAgo = WINDOW_DAYS - 1)
         val todayStart = TimeBuckets.dayStart(now, zone)
         val last24h = now - DAY_MS
 

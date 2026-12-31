@@ -40,7 +40,7 @@ interface AppDao {
     @Query("SELECT * FROM apps")
     fun observeAll(): Flow<List<AppEntity>>
 
-    /** Apps assessed as MEDIUM or HIGH risk, most risky first (small table: no index needed). */
+    /** Apps assessed as MEDIUM or HIGH risk, most risky first (index riskLevel, riskScore). */
     @Query("SELECT * FROM apps WHERE riskLevel IN ('MEDIUM', 'HIGH') ORDER BY riskScore DESC, lastSeen DESC")
     fun observeAtRisk(): Flow<List<AppEntity>>
 

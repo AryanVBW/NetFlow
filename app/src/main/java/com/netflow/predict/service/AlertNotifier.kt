@@ -34,7 +34,6 @@ class AlertNotifier @Inject constructor(
     private val lock = Any()
     private val audibleTimes = ArrayDeque<Long>()
     private val recentTitles = ArrayDeque<String>()
-    private var postedCount = 0
 
     /** Creates the notification channels (idempotent). */
     fun ensureChannels() {
@@ -82,10 +81,9 @@ class AlertNotifier @Inject constructor(
                 if (audible) audibleTimes.addLast(now)
                 recentTitles.addFirst(alert.title)
                 while (recentTitles.size > SUMMARY_LINES) recentTitles.removeLast()
-                postedCount++
                 post(manager, ALERT_ID_BASE + (alert.alertId % ALERT_ID_RANGE).toInt(), buildAlert(alert, silent = !audible))
             }
-            post(manager, SUMMARY_ID, buildSummary())
+            post(manager, SUMMARY_ID, buildSummary(visibleAlertCount().coerceAtLeast(alerts.size)))
         }
     }
 
@@ -122,8 +120,13 @@ class AlertNotifier @Inject constructor(
             .build()
     }
 
-    private fun buildSummary(): Notification {
-        val title = context.resources.getQuantityString(R.plurals.notification_alerts_summary, postedCount, postedCount)
+    /** Alert notifications currently shown (the summary excluded). */
+    private fun visibleAlertCount(): Int =
+        context.getSystemService(NotificationManager::class.java)?.activeNotifications
+            ?.count { it.notification.group == GROUP && it.id != SUMMARY_ID } ?: 0
+
+    private fun buildSummary(count: Int): Notification {
+        val title = context.resources.getQuantityString(R.plurals.notification_alerts_summary, count, count)
         val style = NotificationCompat.InboxStyle().setBigContentTitle(title)
         recentTitles.forEach(style::addLine)
         return NotificationCompat.Builder(context, CHANNEL_ALERTS)

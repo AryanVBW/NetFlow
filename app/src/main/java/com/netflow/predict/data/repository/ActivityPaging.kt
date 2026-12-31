@@ -257,7 +257,7 @@ class ActivityRepository @Inject constructor(
                 tables = arrayOf("connections", "apps", "domains"),
                 keyOf = { TimeKey(it.startTime, it.id) },
                 query = { key, newer, inclusive, limit ->
-                    val statement = ActivitySql.connections(query, key, newer, inclusive, limit)
+                    val statement = ActivitySql.connections(query = query, key = key, newer = newer, inclusive = inclusive, limit = limit)
                     db.connectionDao().queryPage(SimpleSQLiteQuery(statement.sql, statement.args.toTypedArray()))
                 },
             )
@@ -270,7 +270,7 @@ class ActivityRepository @Inject constructor(
                 tables = arrayOf("dns_queries", "apps"),
                 keyOf = { TimeKey(it.timestamp, it.id) },
                 query = { key, newer, inclusive, limit ->
-                    val statement = ActivitySql.dns(query, key, newer, inclusive, limit)
+                    val statement = ActivitySql.dns(query = query, key = key, newer = newer, inclusive = inclusive, limit = limit)
                     db.dnsQueryDao().queryPage(SimpleSQLiteQuery(statement.sql, statement.args.toTypedArray()))
                 },
             )

@@ -33,6 +33,7 @@ import com.netflow.predict.ui.state.Severity
     indices = [
         Index(value = ["packageName"], unique = true),
         Index(value = ["uid"]),
+        Index(value = ["riskLevel", "riskScore"]),
     ],
 )
 data class AppEntity(
@@ -211,6 +212,7 @@ data class HttpRequestEntity(
         Index(value = ["isDismissed", "createdAt"]),
         Index(value = ["appId", "createdAt"]),
         Index(value = ["connectionId"]),
+        Index(value = ["createdAt"]),
     ],
 )
 data class AlertEntity(

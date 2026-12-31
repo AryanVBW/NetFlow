@@ -26,7 +26,7 @@ class DataMaintenance @Inject constructor(
     /** Deletes logs, alerts and statistics older than the retention setting, then prunes unused domains. */
     suspend fun applyRetention(now: Long = System.currentTimeMillis()) = withContext(Dispatchers.IO) {
         val days = settings.current().retentionDays
-        val cutoff = TimeBuckets.dayStart(now, ZoneId.systemDefault(), daysAgo = days)
+        val cutoff = TimeBuckets.dayStart(nowMs = now, zone = ZoneId.systemDefault(), daysAgo = days)
         val deleted = recorder.exclusive(resetConnections = false) {
             db.withTransaction {
                 val connections = db.connectionDao().deleteOlderThan(cutoff)
