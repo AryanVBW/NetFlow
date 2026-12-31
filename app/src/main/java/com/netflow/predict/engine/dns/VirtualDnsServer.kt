@@ -63,6 +63,25 @@ internal class VirtualDnsServer(private val core: EngineCore) {
             replyBlocked(client = client, query = query, message = message)
             return
         }
+        if (!core.ipv6Reachable && message.questions.all { it.type == DnsType.AAAA }) {
+            // NOERROR with no answers ("no IPv6 address"): apps fall back to IPv4 at once.
+            replyError(client = client, query = query, message = message, rcode = DnsRcode.NOERROR)
+            emit(
+                client = client,
+                question = question,
+                responseCode = DnsRcode.name(DnsRcode.NOERROR),
+                summary = DnsAnswerSummary(
+                    responseCode = DnsRcode.name(DnsRcode.NOERROR),
+                    answers = emptyList(),
+                    cnames = emptyList(),
+                    ttlSeconds = null,
+                ),
+                latencyMs = 0L,
+                blocked = false,
+                server = InetText.format(virtualAddress(client.v6)),
+            )
+            return
+        }
         if (pendingCount >= core.tuning.dnsMaxPendingQueries || core.upstreamDns.isEmpty()) {
             replyError(client = client, query = query, message = message, rcode = DnsRcode.SERVFAIL)
             emit(

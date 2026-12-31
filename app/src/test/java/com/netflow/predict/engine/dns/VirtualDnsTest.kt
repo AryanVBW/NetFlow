@@ -166,6 +166,29 @@ class VirtualDnsTest {
     }
 
     @Test
+    fun `AAAA lookups get an empty answer when the network has no IPv6`() {
+        FakeResolver(byteArrayOf(9, 9, 9, 9)).use { resolver ->
+            EngineHarness(config = EngineConfig(upstreamDns = listOf(resolver.endpoint))).use { h ->
+                h.engine.setIpv6Reachable(false)
+                Thread.sleep(100)
+                h.send(TestPackets.udp(TUN_V4, 45_010, VIRTUAL_DNS_V4, 53, DnsWire.query(0x6001, "v6.example.com", DnsType.AAAA)))
+                val answer = awaitAnswer(h, port = 45_010)
+                assertEquals(DnsRcode.NOERROR, answer.rcode)
+                assertTrue(answer.answers.isEmpty())
+
+                // A lookups are still forwarded, and AAAA is forwarded again once IPv6 is back.
+                query(h, 0x6002, "v4.example.com", port = 45_011)
+                assertEquals("9.9.9.9", awaitAnswer(h, port = 45_011).answers.single().text)
+                h.engine.setIpv6Reachable(true)
+                Thread.sleep(100)
+                h.send(TestPackets.udp(TUN_V4, 45_012, VIRTUAL_DNS_V4, 53, DnsWire.query(0x6003, "v6.example.com", DnsType.AAAA)))
+                awaitAnswer(h, port = 45_012)
+                assertEquals(2, resolver.queries.get())
+            }
+        }
+    }
+
+    @Test
     fun `malformed queries get FORMERR`() {
         EngineHarness().use { h ->
             val garbage = ByteArray(14) { 0x7F }

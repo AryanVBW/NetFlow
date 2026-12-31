@@ -71,6 +71,10 @@ class NetEngine internal constructor(
     @Volatile
     private var initialDns: List<InetSocketAddress> = config.upstreamDns
 
+    /** IPv6 reachability set before [start]; applied when the loop starts. */
+    @Volatile
+    private var initialIpv6: Boolean = true
+
     /** Starts the engine threads and returns immediately. Subsequent calls do nothing. */
     fun start() {
         if (!started.compareAndSet(false, true) || stopped.get()) return
@@ -88,6 +92,7 @@ class NetEngine internal constructor(
             ring = ring,
         )
         rt.core.upstreamDns = initialDns
+        rt.core.ipv6Reachable = config.ipv6Enabled && initialIpv6
         runtime = rt
         isRunning = true
         val loop = Thread({ runLoop(rt) }, "NetEngine-loop").apply { isDaemon = true }
@@ -124,6 +129,17 @@ class NetEngine internal constructor(
         initialDns = copy
         val rt = runtime ?: return
         rt.loop.post { rt.core.upstreamDns = copy }
+    }
+
+    /**
+     * Tells the engine whether the underlying network has IPv6 connectivity (thread-safe). Without
+     * it, AAAA lookups are answered with no addresses so apps use IPv4 immediately. IPv6 traffic is
+     * still routed into the tunnel either way, so it never bypasses monitoring.
+     */
+    fun setIpv6Reachable(reachable: Boolean) {
+        initialIpv6 = reachable
+        val rt = runtime ?: return
+        rt.loop.post { rt.core.ipv6Reachable = config.ipv6Enabled && reachable }
     }
 
     /** Latest engine-wide counters (refreshed once per second). Thread-safe. */

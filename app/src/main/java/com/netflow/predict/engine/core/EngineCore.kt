@@ -64,6 +64,12 @@ internal class EngineCore(
     /** Upstream resolvers in priority order; replaced on the loop by `updateUpstreamDns`. */
     var upstreamDns: List<InetSocketAddress> = config.upstreamDns
 
+    /**
+     * Whether the real network can carry IPv6. When false, AAAA lookups get an empty answer so apps
+     * go straight to IPv4 instead of first trying (and failing) IPv6 through the tunnel.
+     */
+    var ipv6Reachable: Boolean = config.ipv6Enabled
+
     private var nextConnectionId = 1L
     private var tunWriteFailures = 0L
 

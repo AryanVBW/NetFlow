@@ -22,6 +22,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.net.Inet6Address
 import java.net.InetAddress
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -34,6 +35,8 @@ data class UnderlyingNetwork(
     val privateDns: PrivateDnsMode = PrivateDnsMode.OFF,
     /** Hostname of the Private DNS provider in [PrivateDnsMode.STRICT] mode. */
     val privateDnsServer: String? = null,
+    /** The network has a global IPv6 address and an IPv6 default route. */
+    val hasIpv6: Boolean = true,
 )
 
 /**
@@ -226,7 +229,19 @@ class AndroidDeviceContext @Inject constructor(
             dnsServers = link?.dnsServers ?: previous?.dnsServers.orEmpty(),
             privateDns = mode,
             privateDnsServer = server,
+            hasIpv6 = link?.let(::hasGlobalIpv6) ?: previous?.hasIpv6 ?: true,
         )
+    }
+
+    /** True when IPv6 can reach the internet: a global (not link- or site-local, not ULA) address plus a default route. */
+    private fun hasGlobalIpv6(link: LinkProperties): Boolean {
+        val address = link.linkAddresses.any { la ->
+            val a = la.address
+            a is Inet6Address && !a.isLinkLocalAddress && !a.isSiteLocalAddress && !a.isLoopbackAddress &&
+                (a.address[0].toInt() and 0xFE) != 0xFC
+        }
+        val route = link.routes.any { it.isDefaultRoute && it.destination.address is Inet6Address }
+        return address && route
     }
 
     private fun privateDnsOf(link: LinkProperties): Pair<PrivateDnsMode, String?> {

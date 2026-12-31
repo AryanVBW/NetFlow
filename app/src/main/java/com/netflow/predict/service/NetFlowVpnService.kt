@@ -215,6 +215,7 @@ class NetFlowVpnService : VpnService() {
             device = device,
             sink = session,
         )
+        engine.setIpv6Reachable(network.hasIpv6)
         try {
             engine.start()
         } catch (e: Exception) {
@@ -291,6 +292,7 @@ class NetFlowVpnService : VpnService() {
                     setUnderlyingNetworks(network.network?.let { arrayOf(it) })
                     val current = running ?: return@collect
                     current.engine.updateUpstreamDns(DnsUpstreams.servers(current.capture.dnsUpstream, network.dnsServers))
+                    current.engine.setIpv6Reachable(network.hasIpv6)
                 }
             }
 
