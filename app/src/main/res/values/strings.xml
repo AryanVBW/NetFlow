@@ -1,4 +1,587 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    UI strings (English). Service and notification strings live in strings_service.xml.
+    Names are prefixed by screen or area (common_, chip_, format_, home_, activity_, …).
+-->
 <resources>
     <string name="app_name">NetFlow</string>
-    <string name="tagline">See every connection. Predict every risk.</string>
+
+    <!-- ── Common ─────────────────────────────────────────────────────────── -->
+    <string name="common_back">Back</string>
+    <string name="common_go_back">Go back</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_retry">Try again</string>
+    <string name="common_yes">Yes</string>
+    <string name="common_no">No</string>
+    <string name="common_none">None</string>
+    <string name="common_unknown">Unknown</string>
+    <string name="common_dash">—</string>
+    <string name="common_bullet">•</string>
+    <string name="common_loading">Loading</string>
+    <string name="common_live">Live</string>
+    <string name="common_copied">Copied</string>
+    <string name="common_copy_value">Copy %1$s</string>
+    <string name="common_more_options">More options</string>
+    <string name="common_clear_search">Clear search</string>
+    <string name="common_open_details">open details</string>
+    <string name="common_show_activity">show activity</string>
+    <string name="common_expanded">Expanded</string>
+    <string name="common_collapsed">Collapsed</string>
+    <string name="common_unknown_app">Unknown app</string>
+    <string name="common_unread">Unread</string>
+    <string name="common_system_app">System</string>
+    <string name="common_updated">Updated %1$s</string>
+    <string name="common_error_title">Couldn’t load this</string>
+    <string name="common_error_body">Something went wrong while reading the activity log.</string>
+    <string name="common_ip_port">%1$s:%2$d</string>
+    <string name="common_ipv6_port">[%1$s]:%2$d</string>
+    <string name="common_up_value">↑ %1$s</string>
+    <string name="common_down_value">↓ %1$s</string>
+    <string name="common_received_value">%1$s received</string>
+    <string name="common_bytes_description">Sent %1$s, received %2$s</string>
+    <string name="common_flags_description">Flags: %1$s</string>
+    <string name="common_more_count">+%1$d</string>
+    <string name="common_badge_overflow">%1$d+</string>
+
+    <plurals name="common_apps_count">
+        <item quantity="one">%1$s app</item>
+        <item quantity="other">%1$s apps</item>
+    </plurals>
+    <plurals name="common_connections_count">
+        <item quantity="one">%1$s connection</item>
+        <item quantity="other">%1$s connections</item>
+    </plurals>
+    <plurals name="common_domains_count">
+        <item quantity="one">%1$s domain</item>
+        <item quantity="other">%1$s domains</item>
+    </plurals>
+    <plurals name="common_packets_count">
+        <item quantity="one">%1$s packet</item>
+        <item quantity="other">%1$s packets</item>
+    </plurals>
+
+    <!-- ── Units and time ─────────────────────────────────────────────────── -->
+    <string name="format_bytes_b">%1$s B</string>
+    <string name="format_bytes_kb">%1$s KB</string>
+    <string name="format_bytes_mb">%1$s MB</string>
+    <string name="format_bytes_gb">%1$s GB</string>
+    <string name="format_bytes_tb">%1$s TB</string>
+    <string name="format_rate">%1$s/s</string>
+    <string name="format_duration_ms">%1$d ms</string>
+    <string name="format_duration_s">%1$d s</string>
+    <string name="format_duration_min_s">%1$d min %2$02d s</string>
+    <string name="format_duration_h_min">%1$d h %2$02d min</string>
+    <string name="format_duration_d_h">%1$d d %2$d h</string>
+    <string name="format_just_now">Just now</string>
+
+    <!-- ── Chips and labels ───────────────────────────────────────────────── -->
+    <string name="chip_category_advertising">Advertising</string>
+    <string name="chip_category_analytics">Analytics</string>
+    <string name="chip_category_ai">AI service</string>
+    <string name="chip_category_platform">Platform</string>
+    <string name="chip_category_social">Social</string>
+    <string name="chip_category_cdn">CDN</string>
+    <string name="chip_category_cloud">Cloud</string>
+    <string name="chip_category_dns">DNS resolver</string>
+    <string name="chip_category_unknown">Uncategorised</string>
+
+    <string name="chip_flag_tracker">Tracker</string>
+    <string name="chip_flag_ai_service">AI service</string>
+    <string name="chip_flag_cleartext">Unencrypted</string>
+    <string name="chip_flag_pii">Personal data</string>
+    <string name="chip_flag_large_upload">Large upload</string>
+    <string name="chip_flag_background">Screen off</string>
+    <string name="chip_flag_dns_bypass">DNS bypass</string>
+    <string name="chip_flag_ech">Hidden name (ECH)</string>
+    <string name="chip_flag_direct_ip">Direct IP</string>
+    <string name="chip_flag_blocked">Blocked</string>
+
+    <string name="chip_severity_info">Info</string>
+    <string name="chip_severity_low">Low</string>
+    <string name="chip_severity_medium">Medium</string>
+    <string name="chip_severity_high">High</string>
+
+    <string name="chip_risk_unknown">Not rated</string>
+    <string name="chip_risk_low">Low risk</string>
+    <string name="chip_risk_medium">Medium risk</string>
+    <string name="chip_risk_high">High risk</string>
+
+    <string name="status_off">Monitoring is off</string>
+    <string name="status_starting">Starting…</string>
+    <string name="status_on">Monitoring</string>
+    <string name="status_error">Monitoring stopped</string>
+
+    <string name="close_reason_fin">Closed normally</string>
+    <string name="close_reason_rst_app">Reset by the app</string>
+    <string name="close_reason_rst_remote">Reset by the server</string>
+    <string name="close_reason_timeout">Timed out</string>
+    <string name="close_reason_policy">Blocked by a rule</string>
+    <string name="close_reason_connect_failed">Couldn’t connect</string>
+
+    <!-- ── Charts and gauge ───────────────────────────────────────────────── -->
+    <string name="chart_legend_sent">Sent</string>
+    <string name="chart_legend_received">Received</string>
+    <string name="chart_bucket_value">%1$s · ↑ %2$s · ↓ %3$s</string>
+    <string name="chart_throughput_description">Live traffic over the last minute. Peak %1$s.</string>
+    <string name="risk_gauge_of_100">of 100</string>
+    <string name="risk_gauge_description">Risk score %1$d of 100, %2$s</string>
+    <string name="risk_gauge_description_none">No risk score yet</string>
+
+    <!-- ── Navigation ─────────────────────────────────────────────────────── -->
+    <string name="nav_home">Home</string>
+    <string name="nav_activity">Activity</string>
+    <string name="nav_apps">Apps</string>
+    <string name="nav_insights">Insights</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- ── Onboarding ─────────────────────────────────────────────────────── -->
+    <string name="onboarding_headline">See what your apps send, and where it goes.</string>
+    <string name="onboarding_body">NetFlow watches every connection on this phone and points out trackers, AI services, unusual uploads and personal data sent without encryption.</string>
+    <string name="onboarding_disclosure_title">Before you start</string>
+    <string name="onboarding_disclosure_vpn_title">Uses a local VPN</string>
+    <string name="onboarding_disclosure_vpn_body">Android will ask you to allow a VPN connection. It runs on this phone only: your traffic is not sent to any VPN server.</string>
+    <string name="onboarding_disclosure_inspect_title">Inspects every app’s connections</string>
+    <string name="onboarding_disclosure_inspect_body">NetFlow records which app connects, when, to which server and domain, and how much data moves. For unencrypted (HTTP) requests it also reads the address and headers to spot personal data.</string>
+    <string name="onboarding_disclosure_local_title">Nothing leaves your phone</string>
+    <string name="onboarding_disclosure_local_body">All analysis happens on this device. NetFlow has no account, no analytics and no servers.</string>
+    <string name="onboarding_disclosure_storage_title">Encrypted storage you control</string>
+    <string name="onboarding_disclosure_storage_body">History is kept in an encrypted database on this phone (30 days by default). Export or delete it at any time.</string>
+    <string name="onboarding_start">Start monitoring</string>
+    <string name="onboarding_not_now">Not now</string>
+    <string name="onboarding_footnote">You can stop monitoring at any time from Home or the notification.</string>
+    <string name="onboarding_consent_denied">NetFlow needs the VPN permission to see connections. You can allow it whenever you’re ready.</string>
+
+    <!-- ── App lock ───────────────────────────────────────────────────────── -->
+    <string name="lock_title">NetFlow is locked</string>
+    <string name="lock_body">Unlock to see your network activity.</string>
+    <string name="lock_unlock">Unlock</string>
+    <string name="lock_prompt_title">Unlock NetFlow</string>
+    <string name="lock_prompt_subtitle">Use your fingerprint, face or screen lock</string>
+    <string name="lock_unavailable">This device can’t show the unlock screen.</string>
+
+    <!-- ── Home ───────────────────────────────────────────────────────────── -->
+    <string name="home_alerts_description">Alerts</string>
+    <plurals name="home_unread_alerts_description">
+        <item quantity="one">Alerts, %1$s unread</item>
+        <item quantity="other">Alerts, %1$s unread</item>
+    </plurals>
+    <string name="home_monitoring_switch">Monitoring</string>
+    <string name="home_status_on_detail">Running for %1$s</string>
+    <string name="home_status_starting_detail">Setting up the local VPN</string>
+    <string name="home_status_off_detail">Turn it on to see which apps connect where.</string>
+    <string name="home_status_error_detail">Monitoring stopped unexpectedly.</string>
+    <string name="home_start_monitoring">Start monitoring</string>
+    <string name="home_restart_monitoring">Restart monitoring</string>
+    <string name="home_consent_denied">VPN permission wasn’t granted, so NetFlow can’t see connections yet.</string>
+    <string name="home_rate_up">Upload</string>
+    <string name="home_rate_down">Download</string>
+    <plurals name="home_active_connections">
+        <item quantity="one">%1$s active connection</item>
+        <item quantity="other">%1$s active connections</item>
+    </plurals>
+
+    <string name="home_issue_action_private_dns">Open network settings</string>
+    <string name="home_issue_action_notifications">Turn on notifications</string>
+    <string name="home_issue_action_battery">Open battery settings</string>
+    <string name="home_issue_action_vpn">Allow VPN</string>
+
+    <string name="home_risk_title">Privacy risk</string>
+    <string name="home_risk_pending_title">No assessment yet</string>
+    <string name="home_risk_pending_body">NetFlow rates privacy risk from the last 7 days of activity.</string>
+
+    <string name="home_today_title">Today</string>
+    <string name="home_today_sent">Sent</string>
+    <string name="home_today_received">Received</string>
+    <string name="home_today_connections">Connections</string>
+    <string name="home_today_domains">Domains</string>
+    <string name="home_today_apps">Apps</string>
+    <string name="home_today_dns">DNS lookups</string>
+    <string name="home_today_signals">Signals today</string>
+    <string name="home_signal_trackers">Trackers</string>
+    <string name="home_signal_ai">AI services</string>
+    <string name="home_signal_cleartext">Unencrypted</string>
+    <string name="home_signal_blocked">Blocked</string>
+
+    <string name="home_hourly_title">Last 24 hours</string>
+    <string name="home_hourly_total">%1$s in total</string>
+    <string name="home_hourly_empty">No traffic recorded in the last 24 hours.</string>
+    <string name="home_hourly_description">Data per hour over the last 24 hours, %1$s in total. Busiest hour: %2$s with %3$s.</string>
+
+    <string name="home_uploaders_title">Top uploaders</string>
+    <string name="home_uploaders_subtitle">Apps that sent the most data today</string>
+    <string name="home_uploaders_empty">No app has sent data today.</string>
+    <string name="home_see_all_apps">All apps</string>
+
+    <string name="home_domains_title">Top destinations</string>
+    <string name="home_domains_subtitle">Where data went today</string>
+    <string name="home_domains_empty">No destinations recorded today.</string>
+    <string name="home_see_activity">Activity</string>
+
+    <string name="home_alerts_title">Recent alerts</string>
+    <plurals name="home_unread_count">
+        <item quantity="one">%1$s unread</item>
+        <item quantity="other">%1$s unread</item>
+    </plurals>
+    <string name="home_alerts_empty">No alerts. NetFlow will let you know when something needs your attention.</string>
+    <string name="home_see_all">See all</string>
+
+    <string name="home_empty_title">No activity yet</string>
+    <string name="home_empty_body_on">Connections appear here as apps use the network. Open an app or a website to see the first ones.</string>
+    <string name="home_empty_body_off">Start monitoring to see which apps connect where, how much they send, and to whom.</string>
+
+    <!-- ── Activity ───────────────────────────────────────────────────────── -->
+    <string name="activity_title">Activity</string>
+    <plurals name="activity_subtitle_live">
+        <item quantity="one">Live · %1$s active connection</item>
+        <item quantity="other">Live · %1$s active connections</item>
+    </plurals>
+    <string name="activity_subtitle_off">Monitoring is off</string>
+    <string name="activity_tab_connections">Connections</string>
+    <string name="activity_tab_dns">DNS</string>
+    <string name="activity_search_connections">Search app, domain or IP</string>
+    <string name="activity_search_dns">Search app or domain</string>
+    <string name="activity_filter_all">All</string>
+    <string name="activity_filter_flagged">Flagged</string>
+    <string name="activity_filter_trackers">Trackers</string>
+    <string name="activity_filter_ai">AI services</string>
+    <string name="activity_filter_cleartext">Unencrypted</string>
+    <string name="activity_filter_system">System</string>
+    <string name="activity_filter_blocked">Blocked</string>
+    <string name="activity_clear_app_filter">Remove filter for %1$s</string>
+    <string name="activity_show_all">Show everything</string>
+    <string name="activity_load_more_failed">Couldn’t load more. Tap to try again.</string>
+    <string name="activity_empty_search_title">No results for “%1$s”</string>
+    <string name="activity_empty_search_body">Try an app name, part of a domain or an IP address.</string>
+    <string name="activity_empty_filter_title">Nothing matches these filters</string>
+    <string name="activity_empty_filter_body">No connections in the log fit the selected filters.</string>
+    <string name="activity_empty_waiting_title">Waiting for connections</string>
+    <string name="activity_empty_waiting_body">Connections appear here the moment an app opens them.</string>
+    <string name="activity_empty_off_title">No connections yet</string>
+    <string name="activity_empty_off_body">Start monitoring on Home to see activity as it happens.</string>
+    <string name="activity_empty_dns_title">No DNS lookups yet</string>
+    <string name="activity_empty_dns_body_on">DNS lookups appear here as apps resolve names.</string>
+    <string name="activity_empty_dns_search_body">Try a shorter part of the domain or the app’s name.</string>
+    <string name="activity_empty_dns_app_title">No lookups from this app</string>
+    <string name="activity_empty_dns_app_body">This app hasn’t resolved any names, or it uses its own encrypted DNS.</string>
+
+    <string name="dns_answers">Answers</string>
+    <string name="dns_no_answers">No answers returned</string>
+    <string name="dns_blocked">Blocked</string>
+    <string name="dns_show_answers">show answers</string>
+    <string name="dns_hide_answers">hide answers</string>
+
+    <!-- ── Connection detail ──────────────────────────────────────────────── -->
+    <string name="connection_title">Connection</string>
+    <string name="connection_not_found_title">Connection not found</string>
+    <string name="connection_not_found_body">It may have been removed when old history was cleaned up.</string>
+    <string name="connection_copy_host">Copy host name</string>
+    <string name="connection_copy_ip">Copy IP address</string>
+    <string name="connection_state_blocked">Blocked</string>
+    <string name="connection_state_closed">Closed</string>
+    <string name="connection_why_title">Why this is flagged</string>
+    <string name="connection_app_title">App</string>
+    <string name="connection_app_unknown_body">Android didn’t report which app opened this connection.</string>
+    <string name="connection_destination_title">Destination</string>
+    <string name="connection_host">Host</string>
+    <string name="connection_ip">IP address</string>
+    <string name="connection_port">Port</string>
+    <string name="connection_ip_version">IP version</string>
+    <string name="connection_ip_version_value">IPv%1$d</string>
+    <string name="connection_dns_name">DNS name</string>
+    <string name="connection_sni">TLS server name</string>
+    <string name="connection_http_host">HTTP host</string>
+    <string name="connection_organization">Operated by</string>
+    <string name="connection_category">Category</string>
+    <string name="connection_protocol_title">Protocol and encryption</string>
+    <string name="connection_encrypted">Encrypted</string>
+    <string name="connection_encrypted_body">The content is end-to-end encrypted. NetFlow sees only metadata such as the server name and data volume.</string>
+    <string name="connection_cleartext">Not encrypted</string>
+    <string name="connection_cleartext_body">Anyone on the network path could read or change this traffic, including any personal data in it.</string>
+    <string name="connection_encryption_unknown">Encryption not identified</string>
+    <string name="connection_encryption_unknown_body">NetFlow didn’t recognise the protocol, so it can’t tell whether the content is encrypted.</string>
+    <string name="connection_transport">Transport</string>
+    <string name="connection_protocol">Protocol</string>
+    <string name="connection_tls_version">TLS version</string>
+    <string name="connection_tls_version_value">TLS %1$s</string>
+    <string name="connection_alpn">ALPN</string>
+    <string name="connection_ech">Encrypted Client Hello</string>
+    <string name="connection_traffic_title">Traffic</string>
+    <string name="connection_sent">Sent</string>
+    <string name="connection_received">Received</string>
+    <string name="connection_timing_title">Timing and context</string>
+    <string name="connection_started">Started</string>
+    <string name="connection_ended">Ended</string>
+    <string name="connection_still_open">Still open</string>
+    <string name="connection_duration">Duration</string>
+    <string name="connection_screen">Screen at start</string>
+    <string name="connection_screen_on">On</string>
+    <string name="connection_screen_off">Off</string>
+    <string name="connection_network">Network</string>
+    <string name="connection_source_port">Source port</string>
+    <string name="connection_close_reason">How it ended</string>
+    <string name="connection_http_title">Unencrypted HTTP requests</string>
+    <string name="connection_http_subtitle">Sent in plain text, so NetFlow could read them</string>
+    <string name="connection_user_agent">User agent</string>
+    <string name="connection_content_type">Content type</string>
+    <string name="connection_content_length">Body size</string>
+    <plurals name="connection_pii_found">
+        <item quantity="one">%1$s piece of personal data sent unencrypted</item>
+        <item quantity="other">%1$s pieces of personal data sent unencrypted</item>
+    </plurals>
+    <string name="connection_pii_redacted_note">NetFlow stores only these shortened samples, never the full values.</string>
+    <string name="connection_rules_title">Domain rules</string>
+    <string name="connection_block_domain">Block this domain</string>
+    <string name="connection_block_domain_summary">Stops every app from connecting to it and answers its DNS lookups with no address.</string>
+    <string name="connection_trust_domain">Trust this domain</string>
+    <string name="connection_trust_domain_summary">Connections to it never raise alerts.</string>
+
+    <!-- ── Apps ───────────────────────────────────────────────────────────── -->
+    <string name="apps_title">Apps</string>
+    <plurals name="apps_subtitle">
+        <item quantity="one">%1$s app used the network</item>
+        <item quantity="other">%1$s apps used the network</item>
+    </plurals>
+    <string name="apps_search">Search apps</string>
+    <string name="apps_sort">Sort apps</string>
+    <string name="apps_sorted_by">Sorted by: %1$s</string>
+    <string name="apps_sort_data_sent">Data sent</string>
+    <string name="apps_sort_total_data">Total data</string>
+    <string name="apps_sort_connections">Connections</string>
+    <string name="apps_sort_trackers">Trackers</string>
+    <string name="apps_sort_risk">Risk</string>
+    <string name="apps_sort_recent">Recently active</string>
+    <string name="apps_period_today">Today</string>
+    <plurals name="apps_period_days">
+        <item quantity="one">%1$s day</item>
+        <item quantity="other">%1$s days</item>
+    </plurals>
+    <string name="apps_show_system">System apps</string>
+    <string name="apps_show_system_action">Show system apps</string>
+    <string name="apps_blocked">Blocked</string>
+    <plurals name="apps_trackers_count">
+        <item quantity="one">%1$s tracker</item>
+        <item quantity="other">%1$s trackers</item>
+    </plurals>
+    <plurals name="apps_ai_count">
+        <item quantity="one">%1$s AI service</item>
+        <item quantity="other">%1$s AI services</item>
+    </plurals>
+    <string name="apps_empty_title">No app activity</string>
+    <string name="apps_empty_body_today">No app has used the network today.</string>
+    <plurals name="apps_empty_body_days">
+        <item quantity="one">No app has used the network in the last %1$s day.</item>
+        <item quantity="other">No app has used the network in the last %1$s days.</item>
+    </plurals>
+    <string name="apps_empty_system_hidden_body">System apps are hidden. Android services often account for much of the traffic.</string>
+    <string name="apps_empty_search_title">No apps match “%1$s”</string>
+    <string name="apps_empty_search_body">Try part of the app’s name or its package name.</string>
+
+    <!-- ── App detail ─────────────────────────────────────────────────────── -->
+    <string name="app_detail_title">App</string>
+    <string name="app_detail_not_found_title">App not found</string>
+    <string name="app_detail_not_found_body">NetFlow has no record of this app in the history it keeps.</string>
+    <string name="app_detail_uid">Android user ID</string>
+    <string name="app_detail_first_seen">First seen</string>
+    <string name="app_detail_last_active">Last active</string>
+    <string name="app_detail_summary_title">Summary</string>
+    <string name="app_detail_tracker_domains">Tracker domains</string>
+    <string name="app_detail_ai_domains">AI services</string>
+    <string name="app_detail_daily_title">Last 7 days</string>
+    <string name="app_detail_daily_total">%1$s in total</string>
+    <string name="app_detail_daily_empty">No traffic from this app in the last 7 days.</string>
+    <string name="app_detail_daily_description">Data per day over the last 7 days, %1$s in total. Busiest day: %2$s with %3$s.</string>
+    <string name="app_detail_risk_title">Risk</string>
+    <string name="app_detail_risk_pending">Not rated yet. NetFlow rates apps from their last 7 days of activity.</string>
+    <string name="app_detail_risk_no_reasons">Nothing in this app’s recent activity stands out.</string>
+    <string name="app_detail_rules_title">Rules</string>
+    <string name="app_detail_rules_subtitle">Applied while monitoring is on</string>
+    <string name="app_detail_rule_block_all">Block all network access</string>
+    <string name="app_detail_rule_block_all_summary">The app can’t connect to anything.</string>
+    <string name="app_detail_rule_block_trackers">Block trackers</string>
+    <string name="app_detail_rule_block_trackers_summary">Stops connections to advertising and analytics services.</string>
+    <string name="app_detail_rule_screen_off">Block while the screen is off</string>
+    <string name="app_detail_rule_screen_off_summary">No background traffic while you aren’t using the phone.</string>
+    <string name="app_detail_rule_allow_wifi">Allow on Wi‑Fi</string>
+    <string name="app_detail_rule_allow_wifi_summary">Ignore the two rules above while connected to Wi‑Fi.</string>
+    <string name="app_detail_block_all_confirm_title">Block all network access for %1$s?</string>
+    <string name="app_detail_block_all_confirm_body">The app won’t be able to connect to anything while monitoring is on. Notifications, sync and sign-in for this app will stop working.</string>
+    <string name="app_detail_block_all_confirm">Block</string>
+    <string name="app_detail_domains_title">Domains contacted</string>
+    <string name="app_detail_domains_empty">No domains recorded for this app.</string>
+    <string name="app_detail_domains_show_all">Show all %1$d</string>
+    <string name="app_detail_domains_show_less">Show fewer</string>
+    <string name="app_detail_recent_title">Recent connections</string>
+    <string name="app_detail_recent_empty">No recent connections from this app.</string>
+    <string name="app_detail_view_activity">View all activity for this app</string>
+    <string name="app_detail_alerts_title">Alerts</string>
+    <plurals name="app_detail_alerts_count">
+        <item quantity="one">%1$s alert</item>
+        <item quantity="other">%1$s alerts</item>
+    </plurals>
+
+    <!-- ── Insights ───────────────────────────────────────────────────────── -->
+    <string name="insights_title">Insights</string>
+    <string name="insights_run_analysis">Run analysis now</string>
+    <string name="insights_analysis_running">Analysing…</string>
+    <string name="insights_risk_title">Overall privacy risk</string>
+    <string name="insights_risk_pending_body">Run an analysis to rate the last 7 days of activity.</string>
+    <string name="insights_alerts_title">Alerts</string>
+    <string name="insights_alerts_all_read">All read</string>
+    <string name="insights_mark_all_read">Mark all read</string>
+    <string name="insights_mark_read">Mark as read</string>
+    <string name="insights_dismiss_alert">Dismiss</string>
+    <string name="insights_alerts_swipe_hint">Swipe an alert sideways to dismiss it.</string>
+    <string name="insights_alerts_empty_title">No alerts</string>
+    <string name="insights_alerts_empty_body">NetFlow alerts you to large or background uploads, data sent to AI services, personal data sent unencrypted, and apps that use their own DNS.</string>
+    <string name="insights_apps_at_risk_title">Apps at risk</string>
+    <string name="insights_apps_at_risk_subtitle">Based on the last 7 days</string>
+    <string name="insights_apps_at_risk_empty">No app stands out right now.</string>
+    <string name="insights_score_value">%1$d/100</string>
+    <string name="insights_reason_line">• %1$s</string>
+    <plurals name="insights_more_reasons">
+        <item quantity="one">+%1$s more reason</item>
+        <item quantity="other">+%1$s more reasons</item>
+    </plurals>
+    <plurals name="insights_report_title">
+        <item quantity="one">Privacy report · last %1$s day</item>
+        <item quantity="other">Privacy report · last %1$s days</item>
+    </plurals>
+    <string name="insights_report_subtitle">What left this phone, and to whom</string>
+    <string name="insights_report_empty">Not enough activity for a report yet.</string>
+    <string name="insights_report_trackers">Tracker domains</string>
+    <string name="insights_report_ai">AI services</string>
+    <string name="insights_report_cleartext">Unencrypted hosts</string>
+    <string name="insights_report_pii">Personal data found</string>
+    <string name="insights_report_blocked">Blocked connections</string>
+    <string name="insights_report_trackers_list">Trackers</string>
+    <string name="insights_report_ai_list">AI services</string>
+    <string name="insights_report_cleartext_list">Unencrypted hosts</string>
+    <string name="insights_report_uploaders_list">Top uploaders</string>
+
+    <!-- ── Settings ───────────────────────────────────────────────────────── -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_group_capture">Capture</string>
+    <string name="settings_group_alerts">Alerts</string>
+    <string name="settings_group_security">Privacy and security</string>
+    <string name="settings_group_data">Data</string>
+    <string name="settings_group_appearance">Appearance</string>
+    <string name="settings_group_about">About</string>
+
+    <string name="settings_ipv6">Monitor IPv6</string>
+    <string name="settings_ipv6_summary">When off, IPv6 connections are refused so apps use IPv4 instead.</string>
+    <string name="settings_block_quic">Block QUIC (HTTP/3)</string>
+    <string name="settings_block_quic_summary">Apps fall back to TCP with TLS. Some may load slightly slower.</string>
+    <string name="settings_block_dot">Keep DNS readable</string>
+    <string name="settings_block_dot_summary">Stops automatic Private DNS from encrypting lookups, so NetFlow can log them. Has no effect when Private DNS uses a fixed provider.</string>
+    <string name="settings_dns_upstream">DNS resolver</string>
+    <string name="settings_dns_network">Network default</string>
+    <string name="settings_dns_network_desc">The resolvers of your current Wi‑Fi or mobile network</string>
+    <string name="settings_dns_cloudflare">Cloudflare</string>
+    <string name="settings_dns_cloudflare_desc">1.1.1.1 and 1.0.0.1</string>
+    <string name="settings_dns_google">Google Public DNS</string>
+    <string name="settings_dns_google_desc">8.8.8.8 and 8.8.4.4</string>
+    <string name="settings_dns_quad9">Quad9</string>
+    <string name="settings_dns_quad9_desc">9.9.9.9 and 149.112.112.112</string>
+    <string name="settings_start_on_boot">Start after restart</string>
+    <string name="settings_start_on_boot_summary">Resume monitoring when the phone restarts or NetFlow updates.</string>
+    <string name="settings_capture_footnote">Changing capture settings briefly restarts monitoring if it’s running.</string>
+
+    <string name="settings_notifications">Privacy alert notifications</string>
+    <string name="settings_notifications_summary">For high-severity alerts and uploads to AI services.</string>
+    <string name="settings_notifications_blocked">Notifications are turned off for NetFlow in Android settings.</string>
+    <string name="settings_upload_threshold">Large upload alert</string>
+    <string name="settings_upload_threshold_summary">When one app sends more than this within 5 minutes</string>
+    <string name="settings_upload_threshold_value">%1$d MB</string>
+
+    <string name="settings_app_lock">App lock</string>
+    <string name="settings_app_lock_summary">Require your fingerprint, face or screen lock to open NetFlow. Screenshots are blocked while it’s on.</string>
+    <string name="settings_app_lock_no_screen_lock">Set up a screen lock in Android settings first.</string>
+    <string name="settings_auth_title">Confirm it’s you</string>
+    <string name="settings_auth_subtitle">Use your fingerprint, face or screen lock</string>
+    <string name="settings_auth_failed">Couldn’t confirm your identity.</string>
+    <string name="settings_database">Database encryption</string>
+    <string name="settings_database_encrypted">On</string>
+    <string name="settings_database_plain">Off</string>
+    <string name="settings_database_encrypted_summary">History is encrypted with AES-256. The key is protected by Android Keystore.</string>
+    <string name="settings_database_plain_summary">History is stored without encryption.</string>
+
+    <string name="settings_retention">Keep history for</string>
+    <string name="settings_retention_summary">Older connections, DNS lookups and alerts are deleted automatically.</string>
+    <plurals name="settings_retention_days">
+        <item quantity="one">%1$s day</item>
+        <item quantity="other">%1$s days</item>
+    </plurals>
+    <string name="settings_storage">Storage used</string>
+    <string name="settings_export_csv">Export as CSV</string>
+    <string name="settings_export_json">Export as JSON</string>
+    <string name="settings_export_summary">Connections, DNS lookups and alerts, saved where you choose</string>
+    <string name="settings_clear">Clear all data</string>
+    <string name="settings_clear_summary">Deletes history, alerts and statistics. Rules and settings are kept.</string>
+    <string name="settings_clear_confirm_title">Clear all data?</string>
+    <string name="settings_clear_confirm_body">This permanently deletes every recorded connection, DNS lookup, alert and statistic. App and domain rules and your settings stay as they are.</string>
+    <string name="settings_clear_confirm">Clear data</string>
+
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_light">Light</string>
+
+    <string name="settings_how_it_works">How NetFlow works</string>
+    <string name="settings_how_it_works_summary">What it can and can’t see</string>
+    <string name="settings_privacy_policy">Privacy policy</string>
+    <string name="settings_version">Version</string>
+
+    <!-- ── How NetFlow works ──────────────────────────────────────────────── -->
+    <string name="explainer_title">How NetFlow works</string>
+    <string name="explainer_intro">NetFlow shows you what your apps do on the network, on your phone, without sending anything anywhere.</string>
+    <string name="explainer_how_title">A local VPN</string>
+    <string name="explainer_how_body">Android lets one app handle traffic through its VPN interface. NetFlow uses it locally: each app’s traffic passes through NetFlow on this phone and then goes out over your normal Wi‑Fi or mobile connection. It is never routed through a VPN server, and NetFlow does not decrypt anything.</string>
+    <string name="explainer_sees_title">What NetFlow can see</string>
+    <string name="explainer_sees_connection">For every connection: the app, the time, the protocol, and the destination IP address and port.</string>
+    <string name="explainer_sees_domain">The domain name, from the app’s DNS lookup and from the server name in the TLS or QUIC handshake.</string>
+    <string name="explainer_sees_tls">The TLS version and the application protocols offered (ALPN), such as HTTP/2.</string>
+    <string name="explainer_sees_volume">How many bytes and packets went each way.</string>
+    <string name="explainer_sees_context">Whether the screen was on when the connection started, and whether you were on Wi‑Fi or mobile data.</string>
+    <string name="explainer_sees_dns">DNS lookups and their answers.</string>
+    <string name="explainer_sees_http">Everything in unencrypted HTTP requests: the address, headers and any personal data in them. NetFlow keeps only shortened samples of personal data.</string>
+    <string name="explainer_cannot_title">What NetFlow can’t see</string>
+    <string name="explainer_cannot_https">The content of HTTPS and QUIC traffic: page addresses, message bodies and cookies are end-to-end encrypted, and many apps pin their certificates. NetFlow doesn’t try to break this encryption.</string>
+    <string name="explainer_cannot_cellular">Phone calls and SMS, which use the mobile network directly rather than the internet.</string>
+    <string name="explainer_cannot_bypass">The few system components that Android lets bypass VPNs.</string>
+    <string name="explainer_private_dns_title">Private DNS</string>
+    <string name="explainer_private_dns_body">When Private DNS is set to a specific provider in Android’s network settings, DNS lookups are encrypted and NetFlow can’t read them. The server name in each TLS or QUIC handshake still names most destinations, so the activity log stays useful. When Private DNS is automatic, NetFlow can keep lookups readable (Settings → Keep DNS readable).</string>
+    <string name="explainer_storage_title">Your data stays here</string>
+    <string name="explainer_storage_body">The activity log is kept in an encrypted database on this phone and is excluded from backups. Nothing is uploaded. You decide how long history is kept, and you can export or delete it at any time.</string>
+    <string name="explainer_flags_title">What the flags mean</string>
+    <string name="explainer_flag_tracker">The destination is an advertising or analytics service that tracks how you use apps.</string>
+    <string name="explainer_flag_ai_service">The destination is a generative-AI service. Data sent there may include text, images or audio.</string>
+    <string name="explainer_flag_cleartext">The connection isn’t encrypted (plain HTTP, or DNS sent straight to a server), so anyone on the network path can read it.</string>
+    <string name="explainer_flag_pii">Personal data such as an email address, phone number, location or login token was seen in unencrypted traffic.</string>
+    <string name="explainer_flag_large_upload">Part of an upload above your alert threshold.</string>
+    <string name="explainer_flag_background">Started while the screen was off, so the app was working in the background.</string>
+    <string name="explainer_flag_dns_bypass">The app resolves names with its own DNS server instead of the system’s, so its lookups don’t appear in the DNS log.</string>
+    <string name="explainer_flag_ech">The app used Encrypted Client Hello, which hides the real server name behind a public one.</string>
+    <string name="explainer_flag_direct_ip">No DNS lookup came before the connection: the app used a hard-coded IP address.</string>
+    <string name="explainer_flag_blocked">NetFlow blocked the connection because of one of your rules or a capture setting.</string>
+
+    <!-- ── Privacy policy ─────────────────────────────────────────────────── -->
+    <string name="policy_title">Privacy policy</string>
+    <string name="policy_updated">Last updated: 31 December 2026</string>
+    <string name="policy_summary">NetFlow processes everything on your device. It has no accounts, no analytics or advertising SDKs, and no servers. Nothing NetFlow records is ever uploaded.</string>
+    <string name="policy_processing_title">What NetFlow processes</string>
+    <string name="policy_processing_body">While monitoring is on, NetFlow relays your apps’ traffic through a local VPN on this device and records connection metadata: the app, time, destination IP address and port, domain names (from DNS and from TLS or QUIC server names), protocol and TLS version, data volumes, whether the screen was on, and the network type. It also records DNS lookups and their answers. For unencrypted HTTP requests it records the method, host, path, user agent and content type; personal data it detects is stored only as shortened, redacted samples. NetFlow cannot read the content of encrypted traffic.</string>
+    <string name="policy_use_title">How it’s used</string>
+    <string name="policy_use_body">This information is used only on your device: to show your activity, compute statistics, raise privacy alerts and rate the risk of apps. It is not used for advertising, profiling or any other purpose.</string>
+    <string name="policy_storage_title">Storage and security</string>
+    <string name="policy_storage_body">Records are kept in an encrypted database (SQLCipher, AES-256) in NetFlow’s private storage. The database key is generated on the device and protected by Android Keystore. The data is excluded from cloud backups and device-to-device transfers. You can turn on app lock to require your fingerprint, face or screen lock and to block screenshots.</string>
+    <string name="policy_retention_title">Retention and your control</string>
+    <string name="policy_retention_body">History is kept for 30 days by default; you can change this in Settings. You can export your data as CSV or JSON to a location you choose, delete all recorded data at any time, and uninstalling NetFlow removes everything it stored.</string>
+    <string name="policy_sharing_title">Sharing</string>
+    <string name="policy_sharing_body">NetFlow does not share, sell or transmit your data. Exported files are written only where you choose to save them.</string>
+    <string name="policy_permissions_title">Permissions</string>
+    <string name="policy_permissions_body">VPN service: to capture and relay traffic locally. Notifications: for the monitoring status and privacy alerts. Query all packages: to show which app opened each connection. Internet and network state: to forward your apps’ traffic and follow network changes. Foreground service: to keep monitoring running, with a notification that shows it is on. Run at startup: to resume monitoring after a restart, if you turn that on. Biometrics: for the optional app lock.</string>
+    <string name="policy_changes_title">Changes</string>
+    <string name="policy_changes_body">If this policy changes, the new version will ship with an app update and the date above will change.</string>
+    <string name="policy_contact_title">Contact</string>
+    <string name="policy_contact_body">Questions about this policy: aryanvbw@gmail.com</string>
 </resources>
