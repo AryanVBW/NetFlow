@@ -82,7 +82,7 @@
         <service
             android:name=".service.MonitorTileService"
             android:exported="true"
-            android:icon="@android:drawable/ic_lock_lock"
+            android:icon="@drawable/ic_stat_netflow"
             android:label="@string/tile_monitoring_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>

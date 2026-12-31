@@ -63,7 +63,7 @@ object ConnectionFlags {
 
         if (!isSystemUid(input.uid) && bypassesSystemDns(input, plainDns)) bits = bits or bit(ConnectionFlag.DNS_BYPASS)
 
-        if (input.hasEch) bits = bits or bit(ConnectionFlag.ECH)
+        if (input.hasEch && hidesServerName(input.sni)) bits = bits or bit(ConnectionFlag.ECH)
 
         val named = input.dnsName != null || input.sni != null || input.httpHost != null
         if (!named && !plainDns && !input.privateDnsStrict && input.dstPort != DOT_PORT &&
@@ -87,6 +87,20 @@ object ConnectionFlags {
             input.appProtocol == AppProtocol.HTTP
         else -> false
     }
+
+    /**
+     * Clients such as Chrome send a decoy ("GREASE") encrypted_client_hello extension on almost
+     * every connection, and it cannot be told apart from real ECH on the wire. Real ECH is visible
+     * only through its outer SNI, which is then a provider's shared public name instead of the
+     * site the app wanted, so flag only those.
+     */
+    private fun hidesServerName(sni: String?): Boolean {
+        val name = sni?.lowercase() ?: return false
+        return ECH_PUBLIC_NAMES.any { name == it || name.endsWith(".$it") }
+    }
+
+    /** Public names that front real ECH deployments. */
+    private val ECH_PUBLIC_NAMES = listOf("cloudflare-ech.com")
 
     /** Private, loopback, link-local and unique-local addresses (LAN devices are reached by IP). */
     fun isLocalAddress(ip: String): Boolean {

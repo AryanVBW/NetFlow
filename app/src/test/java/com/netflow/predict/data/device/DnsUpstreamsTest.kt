@@ -28,7 +28,7 @@ class DnsUpstreamsTest {
     fun `public resolvers list IPv4 before IPv6`() {
         val cloudflare = hosts(DnsUpstream.CLOUDFLARE)
         assertEquals(listOf("1.1.1.1", "1.0.0.1"), cloudflare.take(2).map { it.first })
-        assertTrue(cloudflare.drop(2).all { it.first.contains(':') })
+        assertTrue(cloudflare.drop(2).all { it.first?.contains(':') == true })
         assertEquals("8.8.8.8", hosts(DnsUpstream.GOOGLE).first().first)
         assertEquals("9.9.9.9", hosts(DnsUpstream.QUAD9).first().first)
         assertTrue(DnsUpstream.entries.all { choice -> hosts(choice).all { it.second == 53 } })

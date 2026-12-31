@@ -99,12 +99,12 @@ class AlertNotifier @Inject constructor(
         val destination = alert.connectionId?.let { NavArgs.DESTINATION_CONNECTION_PREFIX + it }
             ?: NavArgs.DESTINATION_INSIGHTS
         val publicVersion = NotificationCompat.Builder(context, CHANNEL_ALERTS)
-            .setSmallIcon(android.R.drawable.stat_sys_warning)
+            .setSmallIcon(R.drawable.ic_stat_alert)
             .setContentTitle(context.getString(R.string.notification_alert_public_title))
             .setContentText(context.getString(R.string.notification_alert_public_text))
             .build()
         return NotificationCompat.Builder(context, CHANNEL_ALERTS)
-            .setSmallIcon(android.R.drawable.stat_sys_warning)
+            .setSmallIcon(R.drawable.ic_stat_alert)
             .setContentTitle(alert.title)
             .setContentText(alert.description)
             .setStyle(NotificationCompat.BigTextStyle().bigText(alert.description))
@@ -130,7 +130,7 @@ class AlertNotifier @Inject constructor(
         val style = NotificationCompat.InboxStyle().setBigContentTitle(title)
         recentTitles.forEach(style::addLine)
         return NotificationCompat.Builder(context, CHANNEL_ALERTS)
-            .setSmallIcon(android.R.drawable.stat_sys_warning)
+            .setSmallIcon(R.drawable.ic_stat_alert)
             .setContentTitle(title)
             .setStyle(style)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)

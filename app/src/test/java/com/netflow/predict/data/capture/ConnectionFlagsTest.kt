@@ -104,8 +104,16 @@ class ConnectionFlagsTest {
 
     @Test
     fun `background, ECH and blocked states are flagged`() {
-        val result = flags(input(screenOnAtStart = false, hasEch = true, state = ConnectionState.BLOCKED))
+        val result = flags(
+            input(sni = "cloudflare-ech.com", screenOnAtStart = false, hasEch = true, state = ConnectionState.BLOCKED)
+        )
         assertEquals(setOf(ConnectionFlag.BACKGROUND, ConnectionFlag.ECH, ConnectionFlag.BLOCKED), result)
+    }
+
+    @Test
+    fun `decoy ECH with the real server name is not flagged`() {
+        assertFalse(ConnectionFlag.ECH in flags(input(sni = "www.youtube.com", hasEch = true)))
+        assertFalse(ConnectionFlag.ECH in flags(input(sni = null, hasEch = true)))
     }
 
     @Test

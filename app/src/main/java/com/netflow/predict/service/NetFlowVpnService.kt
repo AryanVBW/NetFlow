@@ -384,7 +384,7 @@ class NetFlowVpnService : VpnService() {
             PendingIntent.FLAG_IMMUTABLE,
         )
         return NotificationCompat.Builder(this, AlertNotifier.CHANNEL_MONITORING)
-            .setSmallIcon(android.R.drawable.ic_lock_lock)
+            .setSmallIcon(R.drawable.ic_stat_netflow)
             .setContentTitle(getString(R.string.notification_monitoring_title))
             .setContentText(text)
             .setSubText(subText)

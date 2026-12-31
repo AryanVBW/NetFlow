@@ -17,7 +17,12 @@ internal object Labels {
 
     /** "TLS 1.3", "QUIC", "HTTP", "DNS", "DoT", "TCP" or "UDP". */
     fun protocol(appProtocol: AppProtocol, tlsVersion: String?, transport: Transport): String = when (appProtocol) {
-        AppProtocol.TLS -> if (tlsVersion.isNullOrBlank()) "TLS" else "TLS $tlsVersion"
+        AppProtocol.TLS -> when {
+            tlsVersion.isNullOrBlank() -> "TLS"
+            // The parser reports "SSL 3.0" for the pre-TLS protocol and bare numbers otherwise.
+            tlsVersion.startsWith("SSL") || tlsVersion.startsWith("TLS") -> tlsVersion
+            else -> "TLS $tlsVersion"
+        }
         AppProtocol.QUIC -> "QUIC"
         AppProtocol.HTTP -> "HTTP"
         AppProtocol.DNS -> "DNS"
