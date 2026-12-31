@@ -8,7 +8,10 @@ import android.net.ConnectivityManager
 import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.util.Log
 import androidx.core.content.ContextCompat
@@ -75,6 +78,16 @@ class AndroidDeviceContext @Inject constructor(
         }
     }
 
+    /**
+     * The real network NetFlow relays traffic through. Some Android versions report the VPN as
+     * the VPN app's own default network even though the app is excluded from it, so the
+     * underlying network is tracked explicitly as the best network that is not a VPN.
+     */
+    private val underlyingRequest: NetworkRequest = NetworkRequest.Builder()
+        .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+        .build()
+
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
             val caps = connectivity?.getNetworkCapabilities(network)
@@ -115,7 +128,15 @@ class AndroidDeviceContext @Inject constructor(
             )
             refreshNow()
             try {
-                connectivity?.registerDefaultNetworkCallback(networkCallback)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    connectivity?.registerBestMatchingNetworkCallback(
+                        underlyingRequest,
+                        networkCallback,
+                        Handler(Looper.getMainLooper()),
+                    )
+                } else {
+                    connectivity?.registerDefaultNetworkCallback(networkCallback)
+                }
             } catch (e: RuntimeException) {
                 // TooManyRequestsException or a missing ACCESS_NETWORK_STATE; screen state still works.
                 Log.w(TAG, "Network callback unavailable", e)
@@ -143,7 +164,7 @@ class AndroidDeviceContext @Inject constructor(
 
     /** Re-reads the active network synchronously (cheap binder calls); used before the callback delivers. */
     fun refreshNow(): UnderlyingNetwork {
-        val active = connectivity?.activeNetwork
+        val active = underlyingNetwork()
         if (active == null) {
             currentType = NetworkType.NONE
             _network.value = UnderlyingNetwork()
@@ -158,7 +179,32 @@ class AndroidDeviceContext @Inject constructor(
         _screenOn.value = value
     }
 
+    /** The active network when it is not a VPN, otherwise the best validated non-VPN network. */
+    private fun underlyingNetwork(): Network? {
+        val cm = connectivity ?: return null
+        val active = cm.activeNetwork
+        if (active != null && !isVpn(cm.getNetworkCapabilities(active))) return active
+        @Suppress("DEPRECATION") // allNetworks is the only synchronous way to enumerate networks.
+        return cm.allNetworks
+            .mapNotNull { network -> cm.getNetworkCapabilities(network)?.let { network to it } }
+            .filter { (_, caps) ->
+                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) && !isVpn(caps)
+            }
+            .sortedWith(
+                compareByDescending<Pair<Network, NetworkCapabilities>> {
+                    it.second.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                }.thenByDescending { it.second.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) },
+            )
+            .firstOrNull()
+            ?.first
+    }
+
+    private fun isVpn(caps: NetworkCapabilities?): Boolean =
+        caps?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
+
     private fun publish(network: Network, caps: NetworkCapabilities?, link: LinkProperties?) {
+        // Never adopt a VPN (including NetFlow's own) as the network to relay through.
+        if (isVpn(caps)) return
         val previous = _network.value.takeIf { it.network == network }
         val type = when {
             caps == null -> previous?.type ?: NetworkType.OTHER

@@ -50,7 +50,14 @@ internal object Labels {
         "idle" -> "Closed after being idle"
         "policy" -> "Blocked by your rules"
         "connect_failed" -> "Could not connect"
-        "monitoring_stopped" -> "Monitoring stopped"
+        "connect_timeout" -> "Server did not respond"
+        "unreachable" -> "Destination unreachable"
+        "quic_blocked" -> "QUIC blocked, app switched to TCP"
+        "dot_blocked" -> "Encrypted DNS probe blocked"
+        "no_dns_server" -> "No DNS server available"
+        "evicted" -> "Closed to free resources"
+        "error" -> "Closed after an error"
+        "stopped", "monitoring_stopped" -> "Monitoring stopped"
         else -> reason.replace('_', ' ').replaceFirstChar(Char::uppercase)
     }
 

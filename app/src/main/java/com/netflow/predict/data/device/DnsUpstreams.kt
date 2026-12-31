@@ -1,5 +1,6 @@
 package com.netflow.predict.data.device
 
+import com.netflow.predict.engine.EngineConfig
 import com.netflow.predict.ui.state.DnsUpstream
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -18,10 +19,22 @@ object DnsUpstreams {
      */
     fun servers(choice: DnsUpstream, networkServers: List<InetAddress>): List<InetSocketAddress> = when (choice) {
         DnsUpstream.NETWORK ->
-            networkServers.map { InetSocketAddress(it, DNS_PORT) }.ifEmpty { literals(CLOUDFLARE.take(2) + GOOGLE.take(2)) }
+            networkServers
+                .filterNot { it in ownAddresses }
+                .map { InetSocketAddress(it, DNS_PORT) }
+                .ifEmpty { literals(CLOUDFLARE.take(2) + GOOGLE.take(2)) }
         DnsUpstream.CLOUDFLARE -> literals(CLOUDFLARE)
         DnsUpstream.GOOGLE -> literals(GOOGLE)
         DnsUpstream.QUAD9 -> literals(QUAD9)
+    }
+
+    /**
+     * NetFlow's own TUN and virtual-DNS addresses. Forwarding to them would loop back into the
+     * engine, so they are never used as upstream resolvers even if a VPN network leaks through.
+     */
+    private val ownAddresses: Set<InetAddress> = EngineConfig().let { config ->
+        listOf(config.virtualDnsV4, config.virtualDnsV6, config.tunAddressV4, config.tunAddressV6)
+            .mapTo(HashSet()) { InetAddress.getByName(it) }
     }
 
     /** Numeric literals are parsed locally: InetAddress.getByName never performs a lookup for them. */

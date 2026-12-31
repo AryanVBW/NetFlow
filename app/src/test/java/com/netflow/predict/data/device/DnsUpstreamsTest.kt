@@ -25,6 +25,17 @@ class DnsUpstreamsTest {
     }
 
     @Test
+    fun `network choice never forwards to NetFlow's own virtual resolver`() {
+        // Some Android versions report the VPN as the VPN app's default network; its DNS servers
+        // are NetFlow's virtual resolver, and forwarding there would loop and break all DNS.
+        val vpnServers = listOf(InetAddress.getByName("10.215.173.2"), InetAddress.getByName("fd66:6e66:6c77::2"))
+        assertEquals(listOf("1.1.1.1", "1.0.0.1", "8.8.8.8", "8.8.4.4"), hosts(DnsUpstream.NETWORK, vpnServers).map { it.first })
+
+        val mixed = vpnServers + InetAddress.getByName("10.0.2.3")
+        assertEquals(listOf("10.0.2.3" to 53), hosts(DnsUpstream.NETWORK, mixed))
+    }
+
+    @Test
     fun `public resolvers list IPv4 before IPv6`() {
         val cloudflare = hosts(DnsUpstream.CLOUDFLARE)
         assertEquals(listOf("1.1.1.1", "1.0.0.1"), cloudflare.take(2).map { it.first })
