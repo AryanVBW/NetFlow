@@ -41,6 +41,7 @@ internal object SettingsKeys {
     val BLOCK_PRIVATE_DNS_PROBE = booleanPreferencesKey("block_private_dns_probe")
     val DNS_UPSTREAM = stringPreferencesKey("dns_upstream")
     val START_ON_BOOT = booleanPreferencesKey("auto_start_vpn")
+    val MONITORING_EVER_STARTED = booleanPreferencesKey("monitoring_ever_started")
 }
 
 /** Removes NetFlow 1.x preferences (including the old settings PIN hash) that no longer have a meaning. */
@@ -104,6 +105,8 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setStartOnBoot(enabled: Boolean) = edit { it[SettingsKeys.START_ON_BOOT] = enabled }
 
+    suspend fun markMonitoringStarted() = edit { it[SettingsKeys.MONITORING_EVER_STARTED] = true }
+
     private suspend fun edit(block: (MutablePreferences) -> Unit) {
         context.dataStore.edit(block)
     }
@@ -130,6 +133,7 @@ class SettingsRepository @Inject constructor(
                     dnsUpstream = enumOrDefault(prefs[SettingsKeys.DNS_UPSTREAM], captureDefaults.dnsUpstream),
                 ),
                 startOnBoot = prefs[SettingsKeys.START_ON_BOOT] ?: defaults.startOnBoot,
+                monitoringEverStarted = prefs[SettingsKeys.MONITORING_EVER_STARTED] ?: defaults.monitoringEverStarted,
             )
         }
     }

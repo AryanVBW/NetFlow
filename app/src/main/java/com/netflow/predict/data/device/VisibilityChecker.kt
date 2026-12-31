@@ -29,7 +29,10 @@ class VisibilityChecker @Inject constructor(
             if (settings.current().notificationsEnabled && !alertsCanNotify()) add(VisibilityIssueType.NOTIFICATIONS_DISABLED)
             val active = status == MonitorStatus.ON || status == MonitorStatus.STARTING
             if (active && !ignoresBatteryOptimizations()) add(VisibilityIssueType.BATTERY_OPTIMIZED)
-            if (!active && VpnService.prepare(context) != null) add(VisibilityIssueType.VPN_PERMISSION_MISSING)
+            // Before the first start, the Start monitoring action already covers consent.
+            if (!active && settings.current().monitoringEverStarted && VpnService.prepare(context) != null) {
+                add(VisibilityIssueType.VPN_PERMISSION_MISSING)
+            }
         }
     }
 

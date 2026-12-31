@@ -349,12 +349,16 @@ private fun MonitoringHero(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Switch(
-                    checked = running || status == MonitorStatus.STARTING,
-                    onCheckedChange = { checked -> if (checked) onStart() else onStop() },
-                    enabled = status != MonitorStatus.STARTING,
-                    modifier = Modifier.semantics { contentDescription = switchLabel },
-                )
+                // When monitoring is off the full-width button below is the single call to action;
+                // the switch appears only once there is something to turn off.
+                if (running || status == MonitorStatus.STARTING) {
+                    Switch(
+                        checked = true,
+                        onCheckedChange = { checked -> if (checked) onStart() else onStop() },
+                        enabled = status != MonitorStatus.STARTING,
+                        modifier = Modifier.semantics { contentDescription = switchLabel },
+                    )
+                }
             }
             if (status == MonitorStatus.STARTING) {
                 Spacer(Modifier.height(Spacing.md))

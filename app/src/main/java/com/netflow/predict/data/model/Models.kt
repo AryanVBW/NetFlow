@@ -27,6 +27,8 @@ data class UserSettings(
     val retentionDays: Int = DEFAULT_RETENTION_DAYS,
     val capture: CaptureSettings = CaptureSettings(),
     val startOnBoot: Boolean = false,
+    /** Monitoring has run at least once, so missing VPN consent means it was revoked or taken over. */
+    val monitoringEverStarted: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_UPLOAD_THRESHOLD_MB = 5

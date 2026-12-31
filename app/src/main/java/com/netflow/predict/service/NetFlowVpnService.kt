@@ -145,6 +145,7 @@ class NetFlowVpnService : VpnService() {
             running = started
             startWatchers()
             controller.reportRunning(System.currentTimeMillis())
+            settings.markMonitoringStarted()
             Log.i(TAG, "Monitoring started")
         } catch (e: CancellationException) {
             throw e
