@@ -1,10 +1,26 @@
 package com.netflow.predict.data.local.dao
 
-import androidx.room.*
+import androidx.room.Dao
+import androidx.room.Embedded
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.RawQuery
+import androidx.room.Transaction
+import androidx.room.Update
+import androidx.sqlite.db.SupportSQLiteQuery
 import com.netflow.predict.data.local.entity.*
+import com.netflow.predict.engine.ConnectionState
+import com.netflow.predict.engine.intel.DomainCategory
+import com.netflow.predict.ui.state.RiskLevel
+import com.netflow.predict.ui.state.Severity
 import kotlinx.coroutines.flow.Flow
 
-// ── App DAO ───────────────────────────────────────────────────────────────────
+// ═════════════════════════════════════════════════════════════════════════════
+//  Data access objects. Each query names the index it relies on (see Entities.kt).
+// ═════════════════════════════════════════════════════════════════════════════
+
+// ── Apps ─────────────────────────────────────────────────────────────────────
 
 @Dao
 interface AppDao {
@@ -12,53 +28,66 @@ interface AppDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(app: AppEntity): Long
 
-    @Update
-    suspend fun update(app: AppEntity)
+    @Query("SELECT * FROM apps WHERE packageName = :packageName LIMIT 1")
+    suspend fun findByPackage(packageName: String): AppEntity?
 
-    @Query("SELECT * FROM apps WHERE packageName = :pkg LIMIT 1")
-    suspend fun getByPackage(pkg: String): AppEntity?
+    @Query("SELECT * FROM apps WHERE packageName = :packageName LIMIT 1")
+    fun observeByPackage(packageName: String): Flow<AppEntity?>
 
-    @Query("SELECT * FROM apps WHERE id = :id LIMIT 1")
-    suspend fun getById(id: Long): AppEntity?
+    @Query("SELECT * FROM apps")
+    suspend fun getAll(): List<AppEntity>
 
-    @Query("SELECT * FROM apps ORDER BY lastSeen DESC")
+    @Query("SELECT * FROM apps")
     fun observeAll(): Flow<List<AppEntity>>
 
-    @Query("UPDATE apps SET lastSeen = :ts WHERE id = :id")
-    suspend fun touch(id: Long, ts: Long = System.currentTimeMillis())
+    /** Apps assessed as MEDIUM or HIGH risk, most risky first (small table: no index needed). */
+    @Query("SELECT * FROM apps WHERE riskLevel IN ('MEDIUM', 'HIGH') ORDER BY riskScore DESC, lastSeen DESC")
+    fun observeAtRisk(): Flow<List<AppEntity>>
 
-    @Query("UPDATE apps SET riskLevel = :level WHERE id = :id")
-    suspend fun updateRiskLevel(id: Long, level: String)
+    @Query("UPDATE apps SET uid = :uid, label = :label, isSystem = :isSystem WHERE id = :id")
+    suspend fun updateIdentity(id: Long, uid: Int, label: String, isSystem: Boolean)
 
-    @Query("UPDATE apps SET monitorStatus = :status WHERE id = :id")
-    suspend fun updateMonitorStatus(id: Long, status: String)
+    @Query("UPDATE apps SET lastSeen = MAX(lastSeen, :timestamp) WHERE id = :id")
+    suspend fun touch(id: Long, timestamp: Long)
 
-    @Query("""
-        UPDATE apps SET 
-            blockBackground = :blockBg, 
-            blockTrackers = :blockTrack, 
-            alwaysAllowOnWifi = :allowWifi 
-        WHERE packageName = :pkg
-    """)
-    suspend fun updateRules(pkg: String, blockBg: Boolean, blockTrack: Boolean, allowWifi: Boolean)
+    /** Rows with at least one active rule, read by the traffic policy. */
+    @Query(
+        """
+        SELECT uid, packageName, blockAll, blockTrackers, blockWhenScreenOff, allowOnWifi
+        FROM apps
+        WHERE blockAll = 1 OR blockTrackers = 1 OR blockWhenScreenOff = 1
+        """
+    )
+    fun observeRules(): Flow<List<AppRuleRow>>
 
-    @Query("DELETE FROM apps")
-    suspend fun deleteAll()
+    @Query(
+        """
+        UPDATE apps SET blockAll = :blockAll, blockTrackers = :blockTrackers,
+            blockWhenScreenOff = :blockWhenScreenOff, allowOnWifi = :allowOnWifi
+        WHERE packageName = :packageName
+        """
+    )
+    suspend fun updateRules(
+        packageName: String,
+        blockAll: Boolean,
+        blockTrackers: Boolean,
+        blockWhenScreenOff: Boolean,
+        allowOnWifi: Boolean,
+    ): Int
 
-    /** Upsert: insert or update lastSeen if already exists */
-    @Transaction
-    suspend fun upsert(pkg: String, name: String, isSystem: Boolean): Long {
-        val existing = getByPackage(pkg)
-        return if (existing != null) {
-            touch(existing.id)
-            existing.id
-        } else {
-            insert(AppEntity(packageName = pkg, appName = name, isSystemApp = isSystem))
-        }
-    }
+    @Query(
+        """
+        UPDATE apps SET riskLevel = :level, riskScore = :score, riskReasons = :reasons, riskUpdatedAt = :updatedAt
+        WHERE id = :id
+        """
+    )
+    suspend fun updateRisk(id: Long, level: RiskLevel, score: Int, reasons: String, updatedAt: Long)
+
+    @Query("UPDATE apps SET riskLevel = 'UNKNOWN', riskScore = 0, riskReasons = '', riskUpdatedAt = 0")
+    suspend fun resetRisk()
 }
 
-// ── Domain DAO ────────────────────────────────────────────────────────────────
+// ── Domains ──────────────────────────────────────────────────────────────────
 
 @Dao
 interface DomainDao {
@@ -66,329 +95,705 @@ interface DomainDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(domain: DomainEntity): Long
 
-    @Update
-    suspend fun update(domain: DomainEntity)
+    @Query("SELECT * FROM domains WHERE name = :name LIMIT 1")
+    suspend fun findByName(name: String): DomainEntity?
 
     @Query("SELECT * FROM domains WHERE name = :name LIMIT 1")
-    suspend fun getByName(name: String): DomainEntity?
+    fun observeByName(name: String): Flow<DomainEntity?>
 
-    @Query("SELECT * FROM domains WHERE id = :id LIMIT 1")
-    suspend fun getById(id: Long): DomainEntity?
+    @Query("UPDATE domains SET category = :category, organization = :organization, service = :service WHERE id = :id")
+    suspend fun updateClassification(id: Long, category: DomainCategory, organization: String?, service: String?)
 
-    @Query("SELECT * FROM domains WHERE isBlocked = 1")
-    suspend fun getBlockedDomains(): List<DomainEntity>
+    @Query("UPDATE domains SET lastSeen = MAX(lastSeen, :timestamp) WHERE id = :id")
+    suspend fun touch(id: Long, timestamp: Long)
 
-    @Query("SELECT * FROM domains WHERE isBlocked = 1")
-    fun observeBlockedDomains(): Flow<List<DomainEntity>>
+    /** Blocking a domain removes its trusted mark (the two decisions are exclusive). */
+    @Query(
+        """
+        UPDATE domains SET isBlocked = :blocked,
+            isTrusted = CASE WHEN :blocked THEN 0 ELSE isTrusted END
+        WHERE name = :name
+        """
+    )
+    suspend fun setBlocked(name: String, blocked: Boolean): Int
 
-    @Query("UPDATE domains SET isBlocked = :blocked WHERE name = :name")
-    suspend fun setBlocked(name: String, blocked: Boolean)
+    /** Trusting a domain removes its block (the two decisions are exclusive). */
+    @Query(
+        """
+        UPDATE domains SET isTrusted = :trusted,
+            isBlocked = CASE WHEN :trusted THEN 0 ELSE isBlocked END
+        WHERE name = :name
+        """
+    )
+    suspend fun setTrusted(name: String, trusted: Boolean): Int
 
-    @Query("UPDATE domains SET isTrusted = :trusted WHERE name = :name")
-    suspend fun setTrusted(name: String, trusted: Boolean)
+    /** Uses the isBlocked and isTrusted indices. */
+    @Query("SELECT name, isBlocked, isTrusted FROM domains WHERE isBlocked = 1 OR isTrusted = 1")
+    fun observeDecisions(): Flow<List<DomainDecisionRow>>
 
-    @Query("UPDATE domains SET lastSeen = :ts WHERE id = :id")
-    suspend fun touch(id: Long, ts: Long = System.currentTimeMillis())
+    @Query("SELECT name, isBlocked, isTrusted FROM domains WHERE isBlocked = 1 OR isTrusted = 1")
+    suspend fun getDecisions(): List<DomainDecisionRow>
 
-    @Query("UPDATE domains SET category = :category WHERE id = :id")
-    suspend fun updateCategory(id: Long, category: String)
-
-    @Query("DELETE FROM domains")
-    suspend fun deleteAll()
-
-    /** Upsert: insert or update lastSeen */
-    @Transaction
-    suspend fun upsert(name: String, category: String = "UNKNOWN"): Long {
-        val existing = getByName(name)
-        return if (existing != null) {
-            touch(existing.id)
-            existing.id
-        } else {
-            insert(DomainEntity(name = name, category = category))
-        }
-    }
-
-    /**
-     * Get domains contacted by a specific app, with aggregated stats.
-     */
-    @Query("""
-        SELECT 
-            d.id AS domainId,
-            d.name,
-            d.category,
-            d.reputationScore,
-            d.isBlocked,
-            d.isTrusted,
-            d.firstSeen,
-            d.lastSeen,
-            COALESCE(SUM(c.bytesSent), 0) AS totalBytesSent,
-            COALESCE(SUM(c.bytesReceived), 0) AS totalBytesReceived,
-            COUNT(c.id) AS requestCount,
-            COUNT(DISTINCT c.appId) AS appCount
-        FROM domains d
-        LEFT JOIN connections c ON c.domainId = d.id
-        LEFT JOIN apps a ON c.appId = a.id
-        WHERE a.packageName = :pkg
-        GROUP BY d.id
-        ORDER BY d.lastSeen DESC
-    """)
-    fun observeDomainsForApp(pkg: String): Flow<List<DomainWithStats>>
-
-    /**
-     * Get a single domain with aggregated stats across all apps.
-     */
-    @Query("""
-        SELECT 
-            d.id AS domainId,
-            d.name,
-            d.category,
-            d.reputationScore,
-            d.isBlocked,
-            d.isTrusted,
-            d.firstSeen,
-            d.lastSeen,
-            COALESCE(SUM(c.bytesSent), 0) AS totalBytesSent,
-            COALESCE(SUM(c.bytesReceived), 0) AS totalBytesReceived,
-            COUNT(c.id) AS requestCount,
-            COUNT(DISTINCT c.appId) AS appCount
-        FROM domains d
-        LEFT JOIN connections c ON c.domainId = d.id
-        WHERE d.name = :name
-        GROUP BY d.id
-    """)
-    fun observeDomainByName(name: String): Flow<DomainWithStats?>
+    /** Deletes domains no longer referenced by logs or statistics and without a user decision. */
+    @Query(
+        """
+        DELETE FROM domains
+        WHERE isBlocked = 0 AND isTrusted = 0
+          AND NOT EXISTS (SELECT 1 FROM connections c WHERE c.domainId = domains.id)
+          AND NOT EXISTS (SELECT 1 FROM domain_daily dd WHERE dd.domainId = domains.id)
+        """
+    )
+    suspend fun pruneOrphans(): Int
 }
 
-// ── Connection DAO ────────────────────────────────────────────────────────────
+// ── Connections ──────────────────────────────────────────────────────────────
 
 @Dao
 interface ConnectionDao {
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insert(conn: ConnectionEntity): Long
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertAll(conns: List<ConnectionEntity>)
+    @Insert
+    suspend fun insert(connection: ConnectionEntity): Long
 
     @Update
-    suspend fun update(conn: ConnectionEntity)
+    suspend fun update(connection: ConnectionEntity)
 
-    @Query("""
-        SELECT * FROM connections
-        ORDER BY timestampStart DESC
+    /** Counter-only update for the common case where no indexed column changes (except [endTime] once). */
+    @Query(
+        """
+        UPDATE connections SET lastActivity = :lastActivity, endTime = :endTime,
+            bytesOut = :bytesOut, bytesIn = :bytesIn, packetsOut = :packetsOut, packetsIn = :packetsIn,
+            state = :state, closeReason = :closeReason
+        WHERE id = :id
+        """
+    )
+    suspend fun updateProgress(
+        id: Long,
+        lastActivity: Long,
+        endTime: Long?,
+        bytesOut: Long,
+        bytesIn: Long,
+        packetsOut: Long,
+        packetsIn: Long,
+        state: ConnectionState,
+        closeReason: String?,
+    )
+
+    @Query("UPDATE connections SET flags = :flags WHERE id = :id")
+    suspend fun updateFlags(id: Long, flags: Int)
+
+    @Query("UPDATE connections SET flags = flags | :bits WHERE id = :id")
+    suspend fun addFlags(id: Long, bits: Int)
+
+    /** Closes rows left open by an engine that stopped without a final snapshot (uses the endTime index). */
+    @Query(
+        """
+        UPDATE connections SET endTime = MAX(lastActivity, startTime),
+            state = CASE WHEN state IN ('CONNECTING', 'OPEN') THEN 'CLOSED' ELSE state END,
+            closeReason = COALESCE(closeReason, :reason)
+        WHERE endTime IS NULL
+        """
+    )
+    suspend fun closeDangling(reason: String): Int
+
+    /** Keyset page for the Activity list; built by `ConnectionQueryBuilder`. */
+    @RawQuery
+    suspend fun queryPage(query: SupportSQLiteQuery): List<ConnectionListRow>
+
+    @Query(
+        """
+        SELECT c.*, a.packageName AS packageName, a.label AS appLabel, a.isSystem AS appIsSystem,
+            d.name AS domainName, d.organization AS organization, d.service AS service,
+            d.isBlocked AS domainBlocked, d.isTrusted AS domainTrusted
+        FROM connections c
+        LEFT JOIN apps a ON a.id = c.appId
+        LEFT JOIN domains d ON d.id = c.domainId
+        WHERE c.id = :id
+        """
+    )
+    fun observeDetail(id: Long): Flow<ConnectionDetailRow?>
+
+    /** Uses index (appId, startTime). */
+    @Query(
+        """
+        SELECT c.id, c.appId, c.uid, a.packageName AS packageName, a.label AS appLabel, a.isSystem AS appIsSystem,
+            c.host, c.dstIp, c.dstPort, c.transport, c.appProtocol, c.tlsVersion, c.category,
+            d.organization AS organization, c.startTime, c.endTime, c.bytesOut, c.bytesIn, c.flags
+        FROM connections c
+        LEFT JOIN apps a ON a.id = c.appId
+        LEFT JOIN domains d ON d.id = c.domainId
+        WHERE c.appId = :appId
+        ORDER BY c.startTime DESC, c.id DESC
         LIMIT :limit
-    """)
-    fun observeRecent(limit: Int = 200): Flow<List<ConnectionEntity>>
+        """
+    )
+    fun observeRecentForApp(appId: Long, limit: Int): Flow<List<ConnectionListRow>>
 
-    @Query("""
-        SELECT * FROM connections
-        WHERE appId = :appId
-        ORDER BY timestampStart DESC
+    /** Export page in primary-key order. */
+    @Query(
+        """
+        SELECT c.*, a.packageName AS packageName, a.label AS appLabel, a.isSystem AS appIsSystem,
+            d.name AS domainName, d.organization AS organization, d.service AS service,
+            d.isBlocked AS domainBlocked, d.isTrusted AS domainTrusted
+        FROM connections c
+        LEFT JOIN apps a ON a.id = c.appId
+        LEFT JOIN domains d ON d.id = c.domainId
+        WHERE c.id > :afterId
+        ORDER BY c.id
         LIMIT :limit
-    """)
-    fun observeForApp(appId: Long, limit: Int = 100): Flow<List<ConnectionEntity>>
+        """
+    )
+    suspend fun exportPage(afterId: Long, limit: Int): List<ConnectionDetailRow>
 
-    @Query("""
-        SELECT COALESCE(SUM(bytesSent), 0) FROM connections
-        WHERE timestampStart >= :since
-    """)
-    fun observeTotalSentSince(since: Long): Flow<Long>
-
-    @Query("""
-        SELECT COALESCE(SUM(bytesReceived), 0) FROM connections
-        WHERE timestampStart >= :since
-    """)
-    fun observeTotalReceivedSince(since: Long): Flow<Long>
-
-    /**
-     * Hourly data points for the last 24 hours.
-     * Returns pairs of (hourOffset, totalBytes).
-     */
-    @Query("""
-        SELECT 
-            ((timestampStart - :dayStart) / 3600000) AS hourSlot,
-            COALESCE(SUM(bytesSent + bytesReceived), 0) AS totalBytes
-        FROM connections
-        WHERE timestampStart >= :dayStart
-        GROUP BY hourSlot
-        ORDER BY hourSlot ASC
-    """)
-    suspend fun getHourlyBreakdown(dayStart: Long): List<HourlyBucket>
-
-    @Query("""
-        SELECT 
-            a.packageName,
-            a.appName,
-            a.isSystemApp,
-            a.monitorStatus,
-            a.riskLevel,
-            a.blockBackground,
-            a.blockTrackers,
-            a.alwaysAllowOnWifi,
-            COALESCE(SUM(c.bytesSent), 0) AS totalBytesSent,
-            COALESCE(SUM(c.bytesReceived), 0) AS totalBytesReceived,
-            COUNT(c.id) AS connectionCount,
-            COUNT(DISTINCT c.domainId) AS domainCount
-        FROM apps a
-        LEFT JOIN connections c ON c.appId = a.id AND c.timestampStart >= :since
-        GROUP BY a.id
-        ORDER BY totalBytesSent + totalBytesReceived DESC
-    """)
-    fun observeAppsWithStats(since: Long): Flow<List<AppWithStats>>
-
-    @Query("DELETE FROM connections WHERE timestampStart < :before")
-    suspend fun deleteOlderThan(before: Long)
+    /** Uses the (startTime, …) index. HTTP rows and alert links follow through foreign keys. */
+    @Query("DELETE FROM connections WHERE startTime < :cutoff")
+    suspend fun deleteOlderThan(cutoff: Long): Int
 
     @Query("DELETE FROM connections")
     suspend fun deleteAll()
-
-    /** Count connections for an app since a timestamp */
-    @Query("""
-        SELECT COUNT(*) FROM connections 
-        WHERE appId = :appId AND timestampStart >= :since
-    """)
-    suspend fun countForAppSince(appId: Long, since: Long): Int
-
-    /** Sum bytes sent by an app since a timestamp */
-    @Query("""
-        SELECT COALESCE(SUM(bytesSent), 0) FROM connections
-        WHERE appId = :appId AND timestampStart >= :since
-    """)
-    suspend fun sumBytesSentForAppSince(appId: Long, since: Long): Long
-
-    /** Count distinct new domains contacted by an app in a time window */
-    @Query("""
-        SELECT COUNT(DISTINCT c.domainId) FROM connections c
-        WHERE c.appId = :appId 
-          AND c.timestampStart >= :since
-          AND c.domainId NOT IN (
-              SELECT DISTINCT c2.domainId FROM connections c2 
-              WHERE c2.appId = :appId AND c2.timestampStart < :since
-              AND c2.domainId IS NOT NULL
-          )
-          AND c.domainId IS NOT NULL
-    """)
-    suspend fun countNewDomainsForAppSince(appId: Long, since: Long): Int
-
-    /** Daily totals for an app over the last N days */
-    @Query("""
-        SELECT 
-            (timestampStart / 86400000) AS daySlot,
-            COALESCE(SUM(bytesSent + bytesReceived), 0) AS totalBytes
-        FROM connections
-        WHERE appId = :appId AND timestampStart >= :since
-        GROUP BY daySlot
-        ORDER BY daySlot ASC
-    """)
-    suspend fun getDailyBytesForApp(appId: Long, since: Long): List<DailyBucket>
 }
 
-data class HourlyBucket(val hourSlot: Long, val totalBytes: Long)
-data class DailyBucket(val daySlot: Long, val totalBytes: Long)
-
-// ── DNS Query DAO ─────────────────────────────────────────────────────────────
+// ── DNS queries ──────────────────────────────────────────────────────────────
 
 @Dao
 interface DnsQueryDao {
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insert(query: DnsQueryEntity): Long
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Insert
     suspend fun insertAll(queries: List<DnsQueryEntity>)
 
-    @Query("SELECT * FROM dns_queries ORDER BY timestamp DESC LIMIT :limit")
-    fun observeRecent(limit: Int = 100): Flow<List<DnsQueryEntity>>
+    /** Keyset page for the DNS list; built by `DnsQueryBuilder`. */
+    @RawQuery
+    suspend fun queryPage(query: SupportSQLiteQuery): List<DnsListRow>
 
-    @Query("SELECT resolvedIp FROM dns_queries WHERE queryDomain = :domain ORDER BY timestamp DESC LIMIT 1")
-    suspend fun getIpForDomain(domain: String): String?
+    @Query(
+        """
+        SELECT q.*, a.packageName AS packageName, a.label AS appLabel
+        FROM dns_queries q
+        LEFT JOIN apps a ON a.id = q.appId
+        WHERE q.id > :afterId
+        ORDER BY q.id
+        LIMIT :limit
+        """
+    )
+    suspend fun exportPage(afterId: Long, limit: Int): List<DnsExportRow>
 
-    @Query("SELECT queryDomain FROM dns_queries WHERE resolvedIp = :ip ORDER BY timestamp DESC LIMIT 1")
-    suspend fun getDomainForIp(ip: String): String?
-
-    @Query("DELETE FROM dns_queries WHERE timestamp < :before")
-    suspend fun deleteOlderThan(before: Long)
+    /** Uses the timestamp index. */
+    @Query("DELETE FROM dns_queries WHERE timestamp < :cutoff")
+    suspend fun deleteOlderThan(cutoff: Long): Int
 
     @Query("DELETE FROM dns_queries")
     suspend fun deleteAll()
 }
 
-// ── Alert DAO ─────────────────────────────────────────────────────────────────
+/** A DNS query with its app, for export. */
+data class DnsExportRow(
+    @Embedded val query: DnsQueryEntity,
+    val packageName: String?,
+    val appLabel: String?,
+)
+
+// ── HTTP requests ────────────────────────────────────────────────────────────
+
+@Dao
+interface HttpRequestDao {
+
+    @Insert
+    suspend fun insert(request: HttpRequestEntity): Long
+
+    /** Uses the connectionId index. */
+    @Query("SELECT * FROM http_requests WHERE connectionId = :connectionId ORDER BY timestamp, id")
+    fun observeForConnection(connectionId: Long): Flow<List<HttpRequestEntity>>
+
+    /** Total personal-data findings since [since] (timestamp index). */
+    @Query("SELECT COALESCE(SUM(findingCount), 0) FROM http_requests WHERE timestamp >= :since")
+    fun observeFindingCountSince(since: Long): Flow<Int>
+
+    /** Per-app cleartext requests carrying personal data since [since]. */
+    @Query(
+        """
+        SELECT appId, COUNT(*) AS requests, COALESCE(SUM(findingCount), 0) AS findings
+        FROM http_requests
+        WHERE timestamp >= :since AND findingCount > 0
+        GROUP BY appId
+        """
+    )
+    suspend fun getPiiCountsSince(since: Long): List<AppPiiCountRow>
+
+    @Query("DELETE FROM http_requests WHERE timestamp < :cutoff")
+    suspend fun deleteOlderThan(cutoff: Long): Int
+
+    @Query("DELETE FROM http_requests")
+    suspend fun deleteAll()
+}
+
+data class AppPiiCountRow(
+    val appId: Long,
+    val requests: Int,
+    val findings: Int,
+)
+
+// ── Alerts ───────────────────────────────────────────────────────────────────
 
 @Dao
 interface AlertDao {
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insert(alert: AlertEntity): Long
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIgnore(alert: AlertEntity): Long
 
-    @Query("SELECT * FROM alerts ORDER BY createdAt DESC")
-    fun observeAll(): Flow<List<AlertEntity>>
+    @Query("SELECT * FROM alerts WHERE dedupeKey = :dedupeKey LIMIT 1")
+    suspend fun findByDedupeKey(dedupeKey: String): AlertEntity?
 
-    @Query("SELECT * FROM alerts WHERE isRead = 0 ORDER BY createdAt DESC")
-    fun observeUnread(): Flow<List<AlertEntity>>
+    /** Refreshes an aggregated alert; read and dismissed state are left as they are. */
+    @Query(
+        """
+        UPDATE alerts SET severity = :severity, title = :title, description = :description,
+            connectionId = COALESCE(:connectionId, connectionId), createdAt = :timestamp
+        WHERE id = :id
+        """
+    )
+    suspend fun updateAggregated(
+        id: Long,
+        severity: Severity,
+        title: String,
+        description: String,
+        connectionId: Long?,
+        timestamp: Long,
+    )
 
-    @Query("SELECT COUNT(*) FROM alerts WHERE isRead = 0")
+    /** Uses index (isDismissed, createdAt). */
+    @Query(
+        """
+        SELECT al.*, ap.uid AS appUid, ap.packageName AS packageName, ap.label AS appLabel, ap.isSystem AS appIsSystem
+        FROM alerts al
+        LEFT JOIN apps ap ON ap.id = al.appId
+        WHERE al.isDismissed = 0
+        ORDER BY al.createdAt DESC, al.id DESC
+        LIMIT :limit
+        """
+    )
+    fun observeActive(limit: Int): Flow<List<AlertRow>>
+
+    /** Uses index (appId, createdAt). */
+    @Query(
+        """
+        SELECT al.*, ap.uid AS appUid, ap.packageName AS packageName, ap.label AS appLabel, ap.isSystem AS appIsSystem
+        FROM alerts al
+        LEFT JOIN apps ap ON ap.id = al.appId
+        WHERE al.appId = :appId AND al.isDismissed = 0
+        ORDER BY al.createdAt DESC, al.id DESC
+        LIMIT :limit
+        """
+    )
+    fun observeForApp(appId: Long, limit: Int): Flow<List<AlertRow>>
+
+    @Query("SELECT COUNT(*) FROM alerts WHERE isDismissed = 0 AND isRead = 0")
     fun observeUnreadCount(): Flow<Int>
 
     @Query("UPDATE alerts SET isRead = 1 WHERE id = :id")
     suspend fun markRead(id: Long)
 
-    @Query("UPDATE alerts SET isMuted = 1 WHERE id = :id")
-    suspend fun mute(id: Long)
+    @Query("UPDATE alerts SET isRead = 1 WHERE isRead = 0")
+    suspend fun markAllRead()
 
-    @Query("UPDATE alerts SET resolvedAt = :ts WHERE id = :id")
-    suspend fun resolve(id: Long, ts: Long = System.currentTimeMillis())
+    @Query("UPDATE alerts SET isDismissed = 1, isRead = 1 WHERE id = :id")
+    suspend fun dismiss(id: Long)
+
+    @Query(
+        """
+        SELECT al.*, ap.uid AS appUid, ap.packageName AS packageName, ap.label AS appLabel, ap.isSystem AS appIsSystem
+        FROM alerts al
+        LEFT JOIN apps ap ON ap.id = al.appId
+        WHERE al.id > :afterId
+        ORDER BY al.id
+        LIMIT :limit
+        """
+    )
+    suspend fun exportPage(afterId: Long, limit: Int): List<AlertRow>
+
+    @Query("DELETE FROM alerts WHERE createdAt < :cutoff")
+    suspend fun deleteOlderThan(cutoff: Long): Int
 
     @Query("DELETE FROM alerts")
     suspend fun deleteAll()
 }
 
-// ── Prediction Snapshot DAO ───────────────────────────────────────────────────
+// ── Hourly app traffic ───────────────────────────────────────────────────────
 
 @Dao
-interface PredictionSnapshotDao {
+interface TrafficHourlyDao {
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insert(snapshot: PredictionSnapshotEntity): Long
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIgnore(row: TrafficHourlyEntity): Long
 
-    @Query("SELECT * FROM prediction_snapshots ORDER BY createdAt DESC LIMIT 1")
-    fun observeLatest(): Flow<PredictionSnapshotEntity?>
+    @Query(
+        """
+        UPDATE traffic_hourly SET bytesOut = bytesOut + :bytesOut, bytesIn = bytesIn + :bytesIn,
+            bytesOutScreenOff = bytesOutScreenOff + :bytesOutScreenOff,
+            connections = connections + :connections,
+            trackerConnections = trackerConnections + :trackerConnections,
+            aiConnections = aiConnections + :aiConnections,
+            cleartextConnections = cleartextConnections + :cleartextConnections,
+            blockedConnections = blockedConnections + :blockedConnections,
+            dnsQueries = dnsQueries + :dnsQueries
+        WHERE appId = :appId AND hourStart = :hourStart
+        """
+    )
+    suspend fun increment(
+        appId: Long,
+        hourStart: Long,
+        bytesOut: Long,
+        bytesIn: Long,
+        bytesOutScreenOff: Long,
+        connections: Int,
+        trackerConnections: Int,
+        aiConnections: Int,
+        cleartextConnections: Int,
+        blockedConnections: Int,
+        dnsQueries: Int,
+    ): Int
 
-    @Query("SELECT * FROM prediction_snapshots ORDER BY createdAt DESC LIMIT :limit")
-    fun observeRecent(limit: Int = 7): Flow<List<PredictionSnapshotEntity>>
+    /** Adds [delta] to the row for its (appId, hourStart), creating the row when needed. */
+    @Transaction
+    suspend fun add(delta: TrafficHourlyEntity) {
+        val updated = increment(
+            appId = delta.appId,
+            hourStart = delta.hourStart,
+            bytesOut = delta.bytesOut,
+            bytesIn = delta.bytesIn,
+            bytesOutScreenOff = delta.bytesOutScreenOff,
+            connections = delta.connections,
+            trackerConnections = delta.trackerConnections,
+            aiConnections = delta.aiConnections,
+            cleartextConnections = delta.cleartextConnections,
+            blockedConnections = delta.blockedConnections,
+            dnsQueries = delta.dnsQueries,
+        )
+        if (updated == 0) insertIgnore(delta)
+    }
 
-    @Query("DELETE FROM prediction_snapshots")
+    /** Uses the hourStart index. */
+    @Query(
+        """
+        SELECT COALESCE(SUM(bytesOut), 0) AS bytesOut, COALESCE(SUM(bytesIn), 0) AS bytesIn,
+            COALESCE(SUM(bytesOutScreenOff), 0) AS bytesOutScreenOff,
+            COALESCE(SUM(connections), 0) AS connections,
+            COALESCE(SUM(trackerConnections), 0) AS trackerConnections,
+            COALESCE(SUM(aiConnections), 0) AS aiConnections,
+            COALESCE(SUM(cleartextConnections), 0) AS cleartextConnections,
+            COALESCE(SUM(blockedConnections), 0) AS blockedConnections,
+            COALESCE(SUM(dnsQueries), 0) AS dnsQueries,
+            COUNT(DISTINCT CASE WHEN connections > 0 THEN appId END) AS apps
+        FROM traffic_hourly
+        WHERE hourStart >= :since
+        """
+    )
+    fun observeTotals(since: Long): Flow<TrafficTotalsRow>
+
+    /** Uses the hourStart index. */
+    @Query(
+        """
+        SELECT hourStart, SUM(bytesOut) AS bytesOut, SUM(bytesIn) AS bytesIn
+        FROM traffic_hourly
+        WHERE hourStart >= :since
+        GROUP BY hourStart
+        ORDER BY hourStart
+        """
+    )
+    fun observeHourly(since: Long): Flow<List<HourlyBytesRow>>
+
+    /** Uses the primary key (appId, hourStart). */
+    @Query(
+        """
+        SELECT hourStart, bytesOut, bytesIn
+        FROM traffic_hourly
+        WHERE appId = :appId AND hourStart >= :since
+        ORDER BY hourStart
+        """
+    )
+    fun observeAppHourly(appId: Long, since: Long): Flow<List<HourlyBytesRow>>
+
+    @Query(
+        """
+        SELECT t.appId, a.uid, a.packageName, a.label, a.isSystem,
+            SUM(t.bytesOut) AS bytesOut, SUM(t.bytesIn) AS bytesIn,
+            SUM(t.bytesOutScreenOff) AS bytesOutScreenOff, SUM(t.connections) AS connections,
+            SUM(t.trackerConnections) AS trackerConnections, SUM(t.aiConnections) AS aiConnections,
+            SUM(t.cleartextConnections) AS cleartextConnections, SUM(t.blockedConnections) AS blockedConnections
+        FROM traffic_hourly t
+        JOIN apps a ON a.id = t.appId
+        WHERE t.hourStart >= :since
+        GROUP BY t.appId
+        """
+    )
+    fun observeAppTraffic(since: Long): Flow<List<AppTrafficRow>>
+
+    @Query(
+        """
+        SELECT t.appId, a.uid, a.packageName, a.label, a.isSystem,
+            SUM(t.bytesOut) AS bytesOut, SUM(t.bytesIn) AS bytesIn,
+            SUM(t.bytesOutScreenOff) AS bytesOutScreenOff, SUM(t.connections) AS connections,
+            SUM(t.trackerConnections) AS trackerConnections, SUM(t.aiConnections) AS aiConnections,
+            SUM(t.cleartextConnections) AS cleartextConnections, SUM(t.blockedConnections) AS blockedConnections
+        FROM traffic_hourly t
+        JOIN apps a ON a.id = t.appId
+        WHERE t.hourStart >= :since
+        GROUP BY t.appId
+        """
+    )
+    suspend fun getAppTraffic(since: Long): List<AppTrafficRow>
+
+    /** One app's totals since [since] (primary key (appId, hourStart)); null when it had no traffic. */
+    @Query(
+        """
+        SELECT t.appId, a.uid, a.packageName, a.label, a.isSystem,
+            SUM(t.bytesOut) AS bytesOut, SUM(t.bytesIn) AS bytesIn,
+            SUM(t.bytesOutScreenOff) AS bytesOutScreenOff, SUM(t.connections) AS connections,
+            SUM(t.trackerConnections) AS trackerConnections, SUM(t.aiConnections) AS aiConnections,
+            SUM(t.cleartextConnections) AS cleartextConnections, SUM(t.blockedConnections) AS blockedConnections
+        FROM traffic_hourly t
+        JOIN apps a ON a.id = t.appId
+        WHERE t.appId = :appId AND t.hourStart >= :since
+        GROUP BY t.appId
+        """
+    )
+    fun observeAppTrafficFor(appId: Long, since: Long): Flow<AppTrafficRow?>
+
+    /** Per-app, per-hour upload volume since [since], for baselines (hourStart index). */
+    @Query("SELECT appId, hourStart, bytesOut FROM traffic_hourly WHERE hourStart >= :since")
+    suspend fun getHourlyUploads(since: Long): List<AppHourlyUploadRow>
+
+    @Query("DELETE FROM traffic_hourly WHERE hourStart < :cutoff")
+    suspend fun deleteOlderThan(cutoff: Long): Int
+
+    @Query("DELETE FROM traffic_hourly")
     suspend fun deleteAll()
 }
 
-// ── Traffic Stats DAO ─────────────────────────────────────────────────────────
+data class AppHourlyUploadRow(
+    val appId: Long,
+    val hourStart: Long,
+    val bytesOut: Long,
+)
+
+// ── Daily domain traffic ─────────────────────────────────────────────────────
 
 @Dao
-interface TrafficStatsDao {
+interface DomainDailyDao {
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insert(stats: TrafficStatsEntity): Long
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIgnore(row: DomainDailyEntity): Long
 
-    @Query("""
-        SELECT COALESCE(SUM(bytesSent), 0) FROM traffic_stats
-        WHERE appId = :appId AND dayTimestamp >= :since
-    """)
-    suspend fun sumBytesSentForApp(appId: Long, since: Long): Long
+    @Query(
+        """
+        UPDATE domain_daily SET bytesOut = bytesOut + :bytesOut, bytesIn = bytesIn + :bytesIn,
+            connections = connections + :connections,
+            cleartextConnections = cleartextConnections + :cleartextConnections,
+            blockedConnections = blockedConnections + :blockedConnections,
+            lastSeen = MAX(lastSeen, :lastSeen)
+        WHERE domainId = :domainId AND appId = :appId AND dayStart = :dayStart
+        """
+    )
+    suspend fun increment(
+        domainId: Long,
+        appId: Long,
+        dayStart: Long,
+        bytesOut: Long,
+        bytesIn: Long,
+        connections: Int,
+        cleartextConnections: Int,
+        blockedConnections: Int,
+        lastSeen: Long,
+    ): Int
 
-    /** Average daily bytes sent for an app over a time period */
-    @Query("""
-        SELECT COALESCE(AVG(dailyTotal), 0) FROM (
-            SELECT SUM(bytesSent) as dailyTotal
-            FROM traffic_stats
-            WHERE appId = :appId AND dayTimestamp >= :since AND dayTimestamp < :until
-            GROUP BY dayTimestamp
+    /** Adds [delta] to the row for its (domainId, appId, dayStart), creating the row when needed. */
+    @Transaction
+    suspend fun add(delta: DomainDailyEntity) {
+        val updated = increment(
+            domainId = delta.domainId,
+            appId = delta.appId,
+            dayStart = delta.dayStart,
+            bytesOut = delta.bytesOut,
+            bytesIn = delta.bytesIn,
+            connections = delta.connections,
+            cleartextConnections = delta.cleartextConnections,
+            blockedConnections = delta.blockedConnections,
+            lastSeen = delta.lastSeen,
         )
-    """)
-    suspend fun avgDailyBytesSentForApp(appId: Long, since: Long, until: Long): Long
+        if (updated == 0) insertIgnore(delta)
+    }
 
-    @Query("DELETE FROM traffic_stats WHERE hourTimestamp < :before")
-    suspend fun deleteOlderThan(before: Long)
+    /** Domains by total traffic since [since] (dayStart index). */
+    @Query(
+        """
+        SELECT dd.domainId, d.name, d.category, d.organization, d.service,
+            SUM(dd.bytesOut) AS bytesOut, SUM(dd.bytesIn) AS bytesIn, SUM(dd.connections) AS connections,
+            SUM(dd.cleartextConnections) AS cleartextConnections, COUNT(DISTINCT dd.appId) AS apps,
+            MAX(dd.lastSeen) AS lastSeen
+        FROM domain_daily dd
+        JOIN domains d ON d.id = dd.domainId
+        WHERE dd.dayStart >= :since
+        GROUP BY dd.domainId
+        ORDER BY SUM(dd.bytesOut) + SUM(dd.bytesIn) DESC
+        LIMIT :limit
+        """
+    )
+    fun observeTopDomains(since: Long, limit: Int): Flow<List<DomainUsageRow>>
 
-    @Query("DELETE FROM traffic_stats")
+    /** Domains of the given categories by connection count since [since]. */
+    @Query(
+        """
+        SELECT dd.domainId, d.name, d.category, d.organization, d.service,
+            SUM(dd.bytesOut) AS bytesOut, SUM(dd.bytesIn) AS bytesIn, SUM(dd.connections) AS connections,
+            SUM(dd.cleartextConnections) AS cleartextConnections, COUNT(DISTINCT dd.appId) AS apps,
+            MAX(dd.lastSeen) AS lastSeen
+        FROM domain_daily dd
+        JOIN domains d ON d.id = dd.domainId
+        WHERE dd.dayStart >= :since AND d.category IN (:categoryNames)
+        GROUP BY dd.domainId
+        ORDER BY SUM(dd.connections) DESC, MAX(dd.lastSeen) DESC
+        LIMIT :limit
+        """
+    )
+    fun observeDomainsByCategory(since: Long, categoryNames: List<String>, limit: Int): Flow<List<DomainUsageRow>>
+
+    /** Domains reached over cleartext since [since]. */
+    @Query(
+        """
+        SELECT dd.domainId, d.name, d.category, d.organization, d.service,
+            SUM(dd.bytesOut) AS bytesOut, SUM(dd.bytesIn) AS bytesIn, SUM(dd.connections) AS connections,
+            SUM(dd.cleartextConnections) AS cleartextConnections, COUNT(DISTINCT dd.appId) AS apps,
+            MAX(dd.lastSeen) AS lastSeen
+        FROM domain_daily dd
+        JOIN domains d ON d.id = dd.domainId
+        WHERE dd.dayStart >= :since
+        GROUP BY dd.domainId
+        HAVING SUM(dd.cleartextConnections) > 0
+        ORDER BY SUM(dd.cleartextConnections) DESC, MAX(dd.lastSeen) DESC
+        LIMIT :limit
+        """
+    )
+    fun observeCleartextDomains(since: Long, limit: Int): Flow<List<DomainUsageRow>>
+
+    /** Domains contacted by one app since [since] (index appId, dayStart). */
+    @Query(
+        """
+        SELECT dd.domainId, d.name, d.category, d.organization, d.service,
+            SUM(dd.bytesOut) AS bytesOut, SUM(dd.bytesIn) AS bytesIn, SUM(dd.connections) AS connections,
+            SUM(dd.cleartextConnections) AS cleartextConnections, COUNT(DISTINCT dd.appId) AS apps,
+            MAX(dd.lastSeen) AS lastSeen
+        FROM domain_daily dd
+        JOIN domains d ON d.id = dd.domainId
+        WHERE dd.appId = :appId AND dd.dayStart >= :since
+        GROUP BY dd.domainId
+        ORDER BY SUM(dd.connections) DESC, MAX(dd.lastSeen) DESC
+        LIMIT :limit
+        """
+    )
+    fun observeAppDomains(appId: Long, since: Long, limit: Int): Flow<List<DomainUsageRow>>
+
+    /** Distinct domains, tracker domains and AI domains per app since [since]. */
+    @Query(
+        """
+        SELECT dd.appId,
+            COUNT(DISTINCT dd.domainId) AS domains,
+            COUNT(DISTINCT CASE WHEN d.category IN ('ADVERTISING', 'ANALYTICS') THEN dd.domainId END) AS trackerDomains,
+            COUNT(DISTINCT CASE WHEN d.category = 'AI' THEN dd.domainId END) AS aiDomains
+        FROM domain_daily dd
+        JOIN domains d ON d.id = dd.domainId
+        WHERE dd.dayStart >= :since
+        GROUP BY dd.appId
+        """
+    )
+    fun observeAppDomainCounts(since: Long): Flow<List<AppDomainCountsRow>>
+
+    @Query(
+        """
+        SELECT dd.appId,
+            COUNT(DISTINCT dd.domainId) AS domains,
+            COUNT(DISTINCT CASE WHEN d.category IN ('ADVERTISING', 'ANALYTICS') THEN dd.domainId END) AS trackerDomains,
+            COUNT(DISTINCT CASE WHEN d.category = 'AI' THEN dd.domainId END) AS aiDomains
+        FROM domain_daily dd
+        JOIN domains d ON d.id = dd.domainId
+        WHERE dd.dayStart >= :since
+        GROUP BY dd.appId
+        """
+    )
+    suspend fun getAppDomainCounts(since: Long): List<AppDomainCountsRow>
+
+    /** One app's distinct-domain counts since [since] (index appId, dayStart). */
+    @Query(
+        """
+        SELECT dd.appId,
+            COUNT(DISTINCT dd.domainId) AS domains,
+            COUNT(DISTINCT CASE WHEN d.category IN ('ADVERTISING', 'ANALYTICS') THEN dd.domainId END) AS trackerDomains,
+            COUNT(DISTINCT CASE WHEN d.category = 'AI' THEN dd.domainId END) AS aiDomains
+        FROM domain_daily dd
+        JOIN domains d ON d.id = dd.domainId
+        WHERE dd.appId = :appId AND dd.dayStart >= :since
+        GROUP BY dd.appId
+        """
+    )
+    fun observeAppDomainCountsFor(appId: Long, since: Long): Flow<AppDomainCountsRow?>
+
+    @Query("SELECT COUNT(DISTINCT domainId) FROM domain_daily WHERE dayStart >= :since")
+    fun observeDistinctDomainCount(since: Long): Flow<Int>
+
+    /** Bytes each app sent to each AI-category domain since [since]. */
+    @Query(
+        """
+        SELECT dd.appId, d.organization, d.service, d.name, SUM(dd.bytesOut) AS bytesOut
+        FROM domain_daily dd
+        JOIN domains d ON d.id = dd.domainId
+        WHERE dd.dayStart >= :since AND d.category = 'AI'
+        GROUP BY dd.appId, dd.domainId
+        """
+    )
+    suspend fun getAiUploads(since: Long): List<AiUploadRow>
+
+    /**
+     * Per app: domains contacted since [recentSince] that the app had not contacted before it
+     * (primary key (domainId, appId, dayStart) answers the NOT EXISTS probe).
+     */
+    @Query(
+        """
+        SELECT dd.appId AS appId, COUNT(DISTINCT dd.domainId) AS count
+        FROM domain_daily dd
+        WHERE dd.dayStart >= :recentSince
+          AND NOT EXISTS (
+              SELECT 1 FROM domain_daily old
+              WHERE old.domainId = dd.domainId AND old.appId = dd.appId AND old.dayStart < :recentSince
+          )
+        GROUP BY dd.appId
+        """
+    )
+    suspend fun getNewDomainCounts(recentSince: Long): List<AppCountRow>
+
+    @Query("DELETE FROM domain_daily WHERE dayStart < :cutoff")
+    suspend fun deleteOlderThan(cutoff: Long): Int
+
+    @Query("DELETE FROM domain_daily")
+    suspend fun deleteAll()
+}
+
+data class AppCountRow(
+    val appId: Long,
+    val count: Int,
+)
+
+// ── Risk snapshots ───────────────────────────────────────────────────────────
+
+@Dao
+interface RiskSnapshotDao {
+
+    @Insert
+    suspend fun insert(snapshot: RiskSnapshotEntity): Long
+
+    /** Uses the createdAt index. */
+    @Query("SELECT * FROM risk_snapshots ORDER BY createdAt DESC LIMIT 1")
+    fun observeLatest(): Flow<RiskSnapshotEntity?>
+
+    @Query("DELETE FROM risk_snapshots WHERE createdAt < :cutoff")
+    suspend fun deleteOlderThan(cutoff: Long): Int
+
+    @Query("DELETE FROM risk_snapshots")
     suspend fun deleteAll()
 }

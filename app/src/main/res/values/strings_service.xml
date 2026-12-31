@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings used by the VPN service, notifications and the Quick Settings tile (data layer). -->
+<resources>
+    <string name="vpn_session_name" translatable="false">NetFlow</string>
+
+    <!-- Notification channels -->
+    <string name="channel_monitoring_name">Monitoring status</string>
+    <string name="channel_monitoring_description">Shows that NetFlow is monitoring, with today\'s totals.</string>
+    <string name="channel_alerts_name">Privacy alerts</string>
+    <string name="channel_alerts_description">Important findings, such as personal data sent without encryption or uploads to AI services.</string>
+
+    <!-- Ongoing monitoring notification -->
+    <string name="notification_monitoring_title">NetFlow is monitoring</string>
+    <string name="notification_monitoring_starting">Starting monitoring…</string>
+    <!-- %1$s = data sent today, %2$s = data received today, e.g. "↑ 12.4 MB  ↓ 310 MB today" -->
+    <string name="notification_monitoring_totals">↑ %1$s  ↓ %2$s today</string>
+    <plurals name="notification_active_connections">
+        <item quantity="one">%d active connection</item>
+        <item quantity="other">%d active connections</item>
+    </plurals>
+    <string name="notification_action_stop">Stop</string>
+
+    <!-- Privacy alert notifications -->
+    <string name="notification_alert_public_title">Privacy alert</string>
+    <string name="notification_alert_public_text">Open NetFlow to see the details.</string>
+    <plurals name="notification_alerts_summary">
+        <item quantity="one">%d privacy alert</item>
+        <item quantity="other">%d privacy alerts</item>
+    </plurals>
+
+    <!-- Quick Settings tile -->
+    <string name="tile_monitoring_label">NetFlow</string>
+    <string name="tile_monitoring_on">Monitoring</string>
+    <string name="tile_monitoring_off">Off</string>
+</resources>
