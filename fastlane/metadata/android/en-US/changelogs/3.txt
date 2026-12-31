@@ -1,0 +1,7 @@
+NetFlow 2.0 is rebuilt from the ground up:
+• New capture engine: faster, lighter on battery, IPv6 and QUIC (HTTP/3) support
+• Server names for encrypted connections, DNS log with answers
+• Alerts for large or background uploads, data sent to AI services, and personal data sent unencrypted
+• Block apps, domains or trackers
+• Encrypted on-device storage and optional app lock
+• Redesigned interface

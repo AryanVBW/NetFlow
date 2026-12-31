@@ -674,8 +674,8 @@
                         <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
                     </svg></div>
                 <h3>Local VPN Proxy</h3>
-                <p>Uses Android's VpnService as a loopback proxy. Your traffic never leaves your device or routes to
-                    remote servers.</p>
+                <p>Uses Android's VpnService as a local proxy. Your traffic goes straight to your own network and
+                    never through a remote VPN server.</p>
             </div>
             <div class="feature-card">
                 <div class="feature-icon"><svg viewBox="0 0 24 24">
@@ -684,8 +684,8 @@
                         <line x1="12" y1="9" x2="12" y2="13" />
                         <line x1="12" y1="17" x2="12.01" y2="17" />
                     </svg></div>
-                <h3>Risk Prediction</h3>
-                <p>On-device algorithms flag suspicious connections, unknown ports, and known tracker endpoints.</p>
+                <h3>Privacy Alerts</h3>
+                <p>On-device rules flag large or background uploads, data sent to AI services, personal data sent unencrypted, and known trackers.</p>
             </div>
             <div class="feature-card">
                 <div class="feature-icon"><svg viewBox="0 0 24 24">
@@ -727,7 +727,7 @@
                 Privacy First Design
             </div>
             <p>NetFlow establishes a local VPN tunnel entirely within your device. No traffic is forwarded to any
-                external server. All analysis is done in-memory and discarded immediately after display.</p>
+                external server. All analysis happens on the device, and the history NetFlow keeps for you is stored in an encrypted database on your phone.</p>
         </div>
         <p>Modern Android devices run dozens of apps that continuously transfer data in the background. Without an
             on-device monitor, there is no way to know if an app is contacting advertising or surveillance

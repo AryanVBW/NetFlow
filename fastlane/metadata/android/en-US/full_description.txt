@@ -1,0 +1,47 @@
+NetFlow shows you, live, which servers your apps connect to, how much data they send and receive, and warns you when an app sends something it shouldn't. Everything happens on your phone: no account, no cloud, and nothing is ever uploaded.
+
+WHAT YOU CAN SEE
+• Connections from your apps and from Android's own services, including Google Play services, each with the app's icon and name
+• The server behind every connection, named from DNS and from the TLS or QUIC handshake, so even encrypted HTTPS and HTTP/3 traffic shows where it goes
+• Data sent and received, protocol (TLS 1.3, QUIC, HTTP, DNS), port, time, Wi-Fi or mobile data, and whether the screen was on
+• A DNS log of every domain your apps look up, with the answers
+• Full details of unencrypted HTTP requests: address, headers and any personal data in them
+• Who runs each server: trackers, ad networks, analytics SDKs, AI services, cloud hosts and CDNs are labelled with their company
+
+ALERTS THAT MATTER
+• Large uploads: an app sends more than you allow (5 MB in 5 minutes by default)
+• Background uploads while your screen is off
+• Data sent to AI services such as OpenAI, Anthropic, Gemini and Copilot APIs
+• Personal data sent without encryption: email addresses, phone numbers, card numbers, device and advertising IDs, locations, passwords and tokens (shown redacted)
+• Apps that use their own DNS, cleartext HTTP, or many trackers
+• A privacy risk score for every app, with the reasons behind it
+
+TAKE CONTROL
+• Block an app completely, block a domain for every app, or block trackers for one app
+• Cut an app off while the screen is off
+• Mark domains you trust so they never raise alerts
+• Quick Settings tile to turn monitoring on and off
+• Export your history to CSV or JSON
+
+PRIVATE BY DESIGN
+• Local VPN only: your traffic goes straight to your own Wi-Fi or mobile network. It never passes through our servers; we have none.
+• Your history is stored in an encrypted database (SQLCipher, AES-256) whose key is protected by the Android Keystore. It is excluded from backups and deleted automatically after the period you choose.
+• Personal data found in unencrypted traffic is stored only as redacted samples.
+• NetFlow does not read the contents of encrypted HTTPS traffic and does not try to break encryption.
+• Optional app lock with fingerprint, face or device PIN, which also hides NetFlow from screenshots.
+• No ads, no analytics, no third-party trackers. NetFlow itself makes no network requests.
+
+BUILT TO STAY OUT OF YOUR WAY
+NetFlow's own network engine relays traffic at close to full speed and uses almost no battery when your phone is idle. It supports IPv4 and IPv6, works with always-on VPN, and can restart after a reboot.
+
+GOOD TO KNOW
+• Only one VPN app can be active at a time, so NetFlow can't run alongside another VPN.
+• Phone calls, SMS, hotspot clients and apps in a work profile or Private Space are outside what a VPN can see.
+
+PERMISSIONS
+• VPN service: to see and relay your traffic on the device
+• Query all packages: to show which app made each connection
+• Notifications: monitoring status and privacy alerts
+
+Open source (MIT): https://github.com/AryanVBW/NetFlow
+Support: aryanvbw@gmail.com
