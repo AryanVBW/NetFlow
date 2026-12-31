@@ -7,6 +7,8 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.net.VpnService
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.netflow.predict.MainActivity
@@ -75,7 +77,15 @@ class NetFlowVpnService : VpnService() {
         val capture: CaptureSettings,
     )
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    /** Any failure in a monitoring task (e.g. a database error) stops monitoring with ERROR instead of crashing. */
+    private val scope = CoroutineScope(
+        SupervisorJob() + Dispatchers.Main.immediate + CoroutineExceptionHandler { _, e ->
+            Log.e(TAG, "Monitoring task failed", e)
+            mainHandler.post { stopMonitoring(error = "Monitoring stopped after an internal error") }
+        }
+    )
     private var running: Running? = null
     private var startJob: Job? = null
     private var watchers: Job? = null
@@ -262,7 +272,8 @@ class NetFlowVpnService : VpnService() {
 
             // Capture settings: options the engine reads at start restart it; DNS upstream is live.
             launch {
-                settings.capture.drop(1).collect { capture ->
+                // The first value normally equals the running options; it also catches changes made while starting.
+                settings.capture.collect { capture ->
                     val current = running ?: return@collect
                     if (needsRestart(current.capture, capture)) {
                         restartEngine(capture)
