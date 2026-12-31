@@ -44,6 +44,8 @@ fun AppsRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf(state.query) }
+    // After process death the field keeps its text while the ViewModel starts empty.
+    OncePerScreenSession { if (query.isNotEmpty()) viewModel.setQuery(query) }
     AppsScreen(
         state = state,
         query = query,

@@ -43,8 +43,8 @@ private val RowDividerInset = Spacing.card + IconSize.appRow + Spacing.md
 // ── Route ────────────────────────────────────────────────────────────────────
 
 /**
- * Activity destination. The initial arguments (from links in other screens) are applied to
- * [viewModel] once; afterwards the user's own choices win, also across recreation.
+ * Activity destination. The initial arguments (from links in other screens) seed the filters;
+ * afterwards the user's own choices win, also across recreation and process death.
  * [onBack] is set when Activity was opened from another screen rather than the bottom bar.
  */
 @Composable
@@ -59,15 +59,16 @@ fun ActivityRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val connections = viewModel.connections.collectAsLazyPagingItems()
     val dnsQueries = viewModel.dnsQueries.collectAsLazyPagingItems()
-    var argumentsApplied by rememberSaveable { mutableStateOf(false) }
+    // The user's latest choices, saved with the screen. They start from the opening
+    // arguments and are pushed into every new ViewModel: on first display and again
+    // after process death, so the list always matches the visible search and chips.
     var query by rememberSaveable { mutableStateOf(initialQuery.orEmpty()) }
-    LaunchedEffect(Unit) {
-        if (!argumentsApplied) {
-            argumentsApplied = true
-            initialPackageName?.let(viewModel::setAppFilter)
-            initialQuery?.let(viewModel::setQuery)
-            initialFilter?.let(viewModel::setFilter)
-        }
+    var appFilterPackage by rememberSaveable { mutableStateOf(initialPackageName) }
+    var filter by rememberSaveable { mutableStateOf(initialFilter) }
+    OncePerScreenSession {
+        appFilterPackage?.let(viewModel::setAppFilter)
+        filter?.let(viewModel::setFilter)
+        if (query.isNotEmpty()) viewModel.setQuery(query)
     }
     ActivityScreen(
         state = state,
@@ -78,8 +79,14 @@ fun ActivityRoute(
             query = it
             viewModel.setQuery(it)
         },
-        onFilterChange = viewModel::setFilter,
-        onClearAppFilter = { viewModel.setAppFilter(null) },
+        onFilterChange = {
+            filter = it
+            viewModel.setFilter(it)
+        },
+        onClearAppFilter = {
+            appFilterPackage = null
+            viewModel.setAppFilter(null)
+        },
         onBack = onBack,
         onNavigateToConnection = onNavigateToConnection,
     )
