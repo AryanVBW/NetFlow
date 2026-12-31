@@ -123,6 +123,18 @@ trackers per app, block an app while the screen is off, and mark domains as trus
 * A 10 000-byte TUN MTU lets apps send large TCP segments, cutting per-packet work.
 * Database writes are batched every ~2 seconds in one transaction; dashboards read hourly
   aggregates instead of scanning raw logs.
+* Measured on an Android emulator: downloads through NetFlow run at 90–94% of the speed without
+  it, uploads at full speed, and an idle phone costs the engine about 0.06% of one CPU core.
 * The VPN service runs as a `specialUse` foreground service (Android's `dataSync` type is limited
   to 6 hours a day on Android 15+), shows live totals in its notification, supports always-on VPN
   and restarts after reboot or app update when enabled.
+
+## 7. Current limitations
+
+* DNS sent over TCP is relayed but not logged as DNS events; DNS sent by an app to a hardcoded
+  server is logged but not blocked (connection rules still apply).
+* Compressed (gzip) and binary request bodies are not scanned for personal data.
+* The domain catalogue (about 590 suffixes and 118 resolver addresses) is compiled into the app and
+  updates with app releases.
+* NetFlow cannot run at the same time as another VPN app.
+
